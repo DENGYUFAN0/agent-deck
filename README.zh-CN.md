@@ -76,8 +76,8 @@ node check.mjs 你的文件.html
 
 | Agent | 模式 | 结果 |
 |-------|------|------|
-| Claude（参考实现） | 母版开发 | 31/31 |
-| DeepSeek | A 段 · 母版填充 | **31/31**（第三轮；前两轮的失败驱动了 v0.4–v0.5 的范式修正，见 CHANGELOG） |
+| Claude（参考实现） | 母版开发 | **32/32**，两个母版各自通过（2026-09-07 补跑，此前的 31/31 是加入第 32 项之前的数据） |
+| DeepSeek | A 段 · 母版填充 | **31/31**（第三轮，针对当时的 31 项版本；前两轮的失败驱动了 v0.4–v0.5 的范式修正，见 CHANGELOG） |
 
 ## 幻灯片长什么样
 
@@ -109,7 +109,7 @@ agent-deck 拿以上这些，刻意换来了单文件、零依赖、agent 可写
 | 文件 | 作用 |
 |------|------|
 | [template.html](template.html) | 学术浅色母版（正典）——可直接用的模板，也是给 agent 看的"标准答案" |
-| [masters/corporate.html](masters/corporate.html) | 企业路演母版——暗色大数字、八页路演叙事；机件同源、同过 31 项机检，含 ✂ THEME-TOKENS ✂ 品牌换色区 |
+| [masters/corporate.html](masters/corporate.html) | 企业路演母版——暗色大数字、八页路演叙事；机件同源、同过 32 项机检，含 ✂ THEME-TOKENS ✂ 品牌换色区 |
 | [PROMPT.md](PROMPT.md) | 契约 + 三段提示词 + 验收清单（**正典，中文**） |
 | [PROMPT.en.md](PROMPT.en.md) | 契约英文版 |
 | [METHODOLOGY.md](METHODOLOGY.md) | 方法论全文：技术定案理由、工作流、已知坑、扩展模块 |

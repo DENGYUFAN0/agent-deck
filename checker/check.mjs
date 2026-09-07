@@ -56,7 +56,16 @@ check('母版内容界标存在（CONTENT-START / CONTENT-END）',
     const css = customBlock.replace(/\/\*[\s\S]*?\*\//g, '');
     for (const m of css.matchAll(/([^{}]+)\{/g)) {
       for (const s of m[1].trim().split(',').map(x => x.trim()).filter(Boolean)) {
-        const ok = s.startsWith('.x-') || s.startsWith('@') || /^(from|to|\d+%)$/.test(s);
+        // 2026-09-07 修：此前只看选择器**开头**，于是 `.x-foo .slide-title{}` 这类
+        //   「以自己的类起头、实则越权覆盖机件类」的写法能全身而过（后代组合器绕过）。
+        //   现在要求：整条选择器里出现的每一个类/ID 都必须是 .x- 前缀；
+        //   纯元素与伪类部分（如 `.x-foo > span`、`.x-foo:hover`）仍然允许。
+        const parts = s.split(/[\s>+~]+/).filter(Boolean);
+        const noForeignClass = parts.every(p =>
+          (p.match(/[.#][-\w]+/g) || []).every(t => t.startsWith('.x-')));
+        const ok = (s.startsWith('.x-') && noForeignClass)
+          || s.startsWith('@')
+          || /^(from|to|\d+%)$/.test(s);
         if (!ok) badSel.push(s);
       }
     }

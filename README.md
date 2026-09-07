@@ -74,8 +74,8 @@ Any deck from any agent that honors the contract's machine-checkable anchors (co
 
 | Agent | Mode | Result |
 |-------|------|--------|
-| Claude (reference) | master development | 31/31 |
-| DeepSeek | A · template fill | **31/31** (3rd run; runs 1–2 failed and drove the paradigm fixes — see CHANGELOG v0.4–v0.5) |
+| Claude (reference) | master development | **32/32** on both masters (2026-09-07, re-run after the 32nd check was added) |
+| DeepSeek | A · template fill | **31/31** (3rd run, against the 31-check version; runs 1–2 failed and drove the paradigm fixes — see CHANGELOG v0.4–v0.5) |
 
 ## What a slide looks like
 
@@ -107,7 +107,7 @@ Copy [`skill/`](skill/) to `~/.claude/skills/agent-deck/` and say `/agent-deck`.
 | File | Role |
 |------|------|
 | [template.html](template.html) | Academic light master (canonical) — a ready-to-use deck and the "gold answer" you can show any agent |
-| [masters/corporate.html](masters/corporate.html) | Corporate pitch master — dark, big-number stats, 8-slide pitch narrative; same machinery, same 31 checks, with a ✂ THEME-TOKENS ✂ brand-color zone |
+| [masters/corporate.html](masters/corporate.html) | Corporate pitch master — dark, big-number stats, 8-slide pitch narrative; same machinery, same 32 checks, with a ✂ THEME-TOKENS ✂ brand-color zone |
 | [PROMPT.md](PROMPT.md) | The contract, three usage prompts, acceptance checklist (**canonical, Chinese**) |
 | [PROMPT.en.md](PROMPT.en.md) | English translation of the contract |
 | [METHODOLOGY.md](METHODOLOGY.md) | Full methodology: design rationale, workflow, known pitfalls (Chinese) |
