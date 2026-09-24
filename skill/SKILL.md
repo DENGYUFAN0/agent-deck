@@ -33,10 +33,16 @@ description: |
    - 编辑模式下修改 → localStorage 出现 `agent-deck:` 前缀的 key 且含改动；
    - `window.deck.serialize()` 以 `<!DOCTYPE html>` 开头、含 revision-log；
    - 全文无 `http(s)://` 外部资源引用（零依赖红线）。
+   - checker 36 项全过（含位图来源标注、地图纪律、重复内嵌图片、资产库引用完整）；
 6. **交付**：给出文件路径 + 提醒用户跑 PROMPT.md 文末 60 秒验收清单里机器测不了的两条：断网双击打开、导出 PDF 核对页数与 16:9。
 
 ## 红线
 
+- 创作样式区（custom-style）每条选择器只能由 `.x-` 类组成：连 `.slide.active .x-rise` 这种带母版类前缀的写法 checker 也判「越界」；入场动效直接写 `.x-rise{animation:…}`，元素随所在页从 display:none 变可见时自动起跑。checker 的编辑测试会往**第 3 页**的 h2 里打字并粘贴（标题可能变 3 行），第 3 页正文底部留 ≥ 90px 余量，否则「内容超高警告」项会误报不通过。
 - 零依赖：禁 CDN、外部字体、位图截图（图表一律内联 SVG）；
+- **地图纪律：不直接加入任何地图**——AI 不得自绘（SVG 示意图也不行）、不得从论文 PDF 或网页抽取、不得嵌入地图服务；唯一例外是用户亲手给出文件路径的地图，嵌入时 `data-source` 写「用户提供：文件名」；需要地理信息改用文字或表格（2026-09-24 用户明令，通用规则）；
+- 位图必带 `data-source`（用户提供 / 论文 / AI 绘制 / 网络 四选一前缀）；**同一位图只嵌一次**——多页复用走资产库（`<svg class="assets" width="0" height="0" aria-hidden="true" focusable="false">` 内 `<symbol id="asset-…" viewBox="0 0 W H" data-source="…"><image href="data:…" width="W" height="H"/></symbol>` 定义一次，页内 `<svg viewBox="0 0 W H" role="img" aria-label="…"><use href="#asset-…"/></svg>` 引用），相同 data URI 出现两次 checker 判 F12 失败；
+- 斜体按 APA 7 在生成时直接写 `<i>`（期刊名与卷号、书名、报告名）；斜体只用于拉丁文字与统计符号，中文不斜体、中文强调用 `<b>`；现场补改在编辑模式下用 Ctrl+I；
+- 字体在生成时按内容与风格通过 ✂ THEME-TOKENS ✂ 的 `--font-en` / `--font-zh` 令牌一次定好（默认不换，换须策划稿报备＋用户确认），只用系统字体并写 Windows/macOS/Linux 三层回退，禁网络字体与内嵌字体文件，不做运行时切换机件；
 - 内联脚本任何位置（包括 JS 注释和字符串）不得出现 script 结束标签的字面量——HTML 解析器会当场截断脚本；
 - 不为「简化实现」砍掉契约里的任何能力。

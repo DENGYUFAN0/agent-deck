@@ -32,7 +32,7 @@ Build a new deck for me on top of the attached agent-deck master. The master car
 
 【Two iron rules】
 1. You may only modify what lies between the two markers "✂ CONTENT-START ✂" and "✂ CONTENT-END ✂", plus the <title> text and the content value of meta deck-id (set it to topic-slug-date). Outside the markers — <style>, <script>, the toolbar, every overlay, meta deck-version — do not touch a single character, and do not "helpfully optimize" anything.
-2. Inside the markers, use only the structures from the component manual below: invent no new class names, write no <script>, pull in no external resources; draw charts as inline SVG with data-label / data-value attributes on the shapes (keep the static values printed at the top of the bars — they are the PDF fallback).
+2. Inside the markers, use only the structures from the component manual below: invent no new class names, write no <script>, pull in no external resources; draw charts as inline SVG with data-label / data-value attributes on the shapes (keep the static values printed at the top of the bars — they are the PDF fallback). Never add a map on your own (the only exception is one the user personally provided — see F11 at the end); every bitmap must carry data-source; the same bitmap may appear only once (reuse across slides goes through the asset library).
 
 【Component manual】(every component has a live example in the master — copy the structure, swap the content)
 - Regular slide: <section class="slide"> content… <div class="slide-foot"><span>short title</span><span class="foot-num"></span></div> </section>
@@ -45,6 +45,8 @@ Build a new deck for me on top of the attached agent-deck master. The master car
 - Roadmap: <ol class="roadmap"><li class="now"><b>③ Stage</b>note</li>…</ol> (mark the current stage with now)
 - Chart: inline SVG (see master slide 5), rects with data-label/data-value, static values above bars
 - Speaker notes: <aside class="notes">visible only in presenter view (S key)</aside>
+- Bitmap: <img src="data:…" alt="…" data-source="user-provided: xx.png"> (KB-scale, compressed base64; maps only from the user)
+- Asset library (embed a reused image once): right after CONTENT-START, before the first section, place <svg class="assets" width="0" height="0" aria-hidden="true" focusable="false">, containing <symbol id="asset-name" viewBox="0 0 W H" data-source="…"><image href="data:…" width="W" height="H"/></symbol>; reference it per slide with <svg viewBox="0 0 W H" role="img" aria-label="…"><use href="#asset-name"/></svg>
 
 【Layout menu】For every slide, first pick one of **the chosen master's** ready-made recipes and copy the corresponding slide's structure — never invent your own layout (below are the academic master's 7; corporate page order is in the routing table above):
 cover = master slide 1 | two-column progress/comparison = slide 2 | roadmap = slide 3 | bullets + table = slide 4 | chart = slide 5 | questions = slide 6 | action list = slide 7
@@ -61,7 +63,8 @@ cover = master slide 1 | two-column progress/comparison = slide 2 | roadmap = sl
 【Pre-delivery self-check】
 - Zero changes outside the markers (verify <style> and <script> are byte-identical to the master);
 - Count every slide against the layout budget: bullets, lines per bullet, table rows/columns, paragraph lines — split slides when over;
-- Sweep the Failure Mode Catalog (F1–F10) at the bottom — under template fill, F1 external dependencies, F3 overflow and F10 collisions are the main risks;
+- Sweep the Failure Mode Catalog (F1–F12) at the bottom — under template fill, F1 external dependencies, F3 overflow and F10 collisions are the main risks;
+- Maps / sources / duplicates: no AI-added map anywhere in the file; every <img>/<symbol> has data-source; the same data URI appears only once;
 - Return the complete single-file HTML, never fragments.
 ```
 
@@ -96,7 +99,12 @@ On top of section A's two iron rules, three whitelisted zones open up (everythin
    selectors; animation is allowed but restrained, and must degrade to nothing or a static
    equivalent in print (the L2 three questions still apply);
 3. The ✂ THEME-TOKENS ✂ zone for re-theming: swap the palette wholesale with the user's
-   confirmation (the academic canonical master stays uncolored by default).
+   confirmation (the academic canonical master stays uncolored by default). Choose fonts once
+   at generation time, by content and style, via the `--font-en` / `--font-zh` tokens inside
+   ✂ THEME-TOKENS ✂; the default (Segoe UI + Microsoft YaHei family) stays unless the user
+   confirms a change reported in the outline. System fonts only, with Windows / macOS / Linux
+   fallbacks in every token; no web fonts, no embedded font files (one CJK font is 10–24 MB,
+   and subsetting breaks live editing); no runtime font switcher.
 
 Creative code of conduct (violations demote you back to section A):
 - The machinery (<script> and presentation UI) stays byte-identical — creativity is not for
@@ -104,7 +112,7 @@ Creative code of conduct (violations demote you back to section A):
 - The layout budget and F10 still apply: freedom of composition, not freedom to overstuff;
 - Every invented layout gets one line in the plan: which standard recipe it replaces and why
   it is better;
-- Delivery must still pass all 32 checker items — the custom-style zone has a dedicated check,
+- Delivery must still pass all 36 checker items — the custom-style zone has a dedicated check,
   and any out-of-bounds selector fails it.
 ```
 
@@ -123,7 +131,9 @@ Generate a single-file HTML slide deck for me (scenario: 【lab meeting / thesis
    - All CSS / JS inlined in this one .html file;
    - No CDN, external scripts, external stylesheets, or web fonts (the meeting room may be offline; the file must survive for years);
    - Double-clicking it in Chrome/Edge (file:// protocol) must start the show;
-   - Images must be inline SVG or base64; charts must be hand-drawn inline SVG (editable, tiny) — never bitmap screenshots.
+   - Images must be inline SVG or base64; charts must be hand-drawn inline SVG (editable, tiny) — never bitmap screenshots;
+   - Map rule: never add a map on your own. Do not draw maps (not even schematic SVG), do not extract maps from paper PDFs or web pages, do not embed map services or tiles. The only exception is a map file the user hands you (path given by the user), embedded with `data-source="user-provided: <filename>"`. When geography matters, use words or a table instead (e.g., "21 cities in four regions");
+   - Every bitmap asset (`<img>` or an asset-library `<symbol>`) must carry `data-source` (one of: user-provided / paper / ai-drawn / web). A bitmap may appear in the file only once: reuse across slides goes through the asset library — define once inside `<svg class="assets">` as `<symbol id="asset-…">`, reference per slide with `<svg viewBox role="img" aria-label><use href="#asset-…"/></svg>`; the same data URI appearing twice fails the checker (F12).
 
 2. Slide format
    - 16:9, designed at 1280×720 px, auto-scaling to any window size;
@@ -161,7 +171,7 @@ Generate a single-file HTML slide deck for me (scenario: 【lab meeting / thesis
 6. Presentation UI
    - A pill-shaped floating toolbar centered at the bottom: ◀ ▶ | Edit | Save new version | History | Export PDF | Fullscreen | ?;
    - Stealth while presenting: the toolbar is fully hidden at rest (opacity 0 and pointer-events none), fades in on mouse movement, fades out after ~2.5 s idle, and stays visible in edit mode; while idle also hide the mouse cursor (cursor:none) — the audience must see zero traces of tooling; show the toolbar for a few seconds after load for discoverability, and mention "move the mouse to summon the toolbar" on the cover and in the help overlay;
-   - A "?" help overlay: keyboard shortcuts, editing & saving explanation, and the three PDF print-dialog settings;
+   - A "?" help overlay: keyboard shortcuts (including Ctrl+I / B / U live formatting in edit mode), editing & saving explanation, and the three PDF print-dialog settings;
    - Expose a window.deck object (go/next/prev/toggleEdit/saveVersion/exportPDF/serialize/version) for future automation.
 
 7. Machine-checkable anchors (required for automated conformance checking)
@@ -169,6 +179,7 @@ Generate a single-file HTML slide deck for me (scenario: 【lab meeting / thesis
    - Fixed classes: .slide, .slide.active (current), body.editing (edit mode), .slide.overflow (over-tall warning);
    - Content markers: "✂ CONTENT-START ✂" and "✂ CONTENT-END ✂" comments wrapping all slides (the mechanical boundary for template-fill mode);
    - The meta names (deck-id / deck-version), the localStorage prefix (agent-deck:) and the window.deck API signature as specified above;
+   - The asset-library class .assets and symbol id prefix asset-, and the bitmap source attribute data-source;
    - Keep these anchors intact and the repository's conformance checker (checker/check.mjs) can run the full acceptance checklist against any deck automatically.
 
 8. Speaker notes & presenter view (optional enhancement: recommended, not counted as an acceptance failure)
@@ -183,11 +194,12 @@ Generate a single-file HTML slide deck for me (scenario: 【lab meeting / thesis
 【II. Design requirements】
 
 - Academic, light theme: white background #ffffff, body text #1a2332, primary #0f4c81 (deep blue), secondary #1a7f8e (teal), light line #dde4ec, light fill #f4f7fa; restrained and clean, no flashy animations;
-- Font stack: -apple-system, "Segoe UI", "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", "Malgun Gothic", sans-serif (no external fonts; covers Latin/Chinese/Korean);
+- Font stack made of the --font-en / --font-zh tokens inside ✂ THEME-TOKENS ✂ (default -apple-system,"Segoe UI" + "Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Malgun Gothic"), chosen once at generation time by content and style — no external fonts, no embedded font files, covers Latin/Chinese/Korean;
 - Body text ≥ 22px (at the 1280×720 design size) for projector readability; restrained information density — one key point per slide;
 - Visual asset priority: CSS / inline SVG vectors → tiny KB-scale bitmaps as base64 → photos as a last resort (compressed, base64) — asset forms must be compatible with the single-file constraint;
 - Uniform section headers: a small letter-spaced kicker (e.g. "01 · PROGRESS") + a large title + a short primary-color underline;
-- The same layout budget as section A applies (bullets ≤ 6, each ≤ 2 lines, at most 1 table per slide and ≤ 5×4, paragraphs ≤ 3 lines, split when it doesn't fit) — guards against overlapping text (F10).
+- The same layout budget as section A applies (bullets ≤ 6, each ≤ 2 lines, at most 1 table per slide and ≤ 5×4, paragraphs ≤ 3 lines, split when it doesn't fit) — guards against overlapping text (F10);
+- Write italics directly where APA 7 requires them: journal names and volume numbers, book and report titles go in `<i>`. Italics are for Latin text and statistical symbols only (*p*, *β*, *n*, *M*, *SD*); never italicize Chinese (browsers can only fake a slant) — emphasize Chinese with `<b>`. On-site fixes: Ctrl+I in edit mode.
 
 【III. Content】
 
@@ -201,7 +213,7 @@ Build the slides from this outline (where I left gaps, fill in conventional plac
 
 【IV. Self-check after generation】
 
-Re-check items 1–7 of Part I one by one and output a self-check table at the end of your reply (tick each item or explain the deviation). Then sweep the Failure Mode Catalog (F1–F10). Do not drop any capability to "simplify the implementation".
+Re-check items 1–7 of Part I one by one and output a self-check table at the end of your reply (tick each item or explain the deviation). Then sweep the Failure Mode Catalog (F1–F12). Do not drop any capability to "simplify the implementation".
 ```
 
 ---
@@ -220,6 +232,7 @@ Keeping ALL existing capabilities and the visual style intact, make the followin
 Requirements:
 - No external dependencies; do not break the meta deck-id / deck-version / revision-log structure;
 - New slides must follow the .slide structure with the slide-foot footer; charts as inline SVG;
+- Do not add new maps; new images must carry data-source; reused images go through the asset library, never re-embedded; in files generated before v0.8.0, add one line to the machinery CSS right after `.slide:focus{outline:none;}` before using the asset library — `#deck>.assets{position:absolute;width:0;height:0;overflow:hidden;}` — otherwise the exported PDF gains a blank page (checker item 36 catches this);
 - Return the complete single-file HTML (never fragments).
 ```
 
@@ -230,7 +243,7 @@ Requirements:
 ```text
 Attached is my old PPT (or: below is the per-slide text of my PPT), together with the agent-deck master template.html.
 Following section A's two iron rules and component manual, migrate the PPT content into the master:
-one PPT slide → one slide; drop decorative elements; redraw charts as inline SVG (with data-label / data-value);
+one PPT slide → one slide; drop decorative elements; redraw charts as inline SVG (with data-label / data-value); do not migrate maps from the PPT — leave a 【】 placeholder for the user to supply one;
 mark content gaps with 【】 placeholders; return the complete single-file HTML.
 ```
 
@@ -248,12 +261,13 @@ mark content gaps with 【】 placeholders; return the complete single-file HTML
 | 6 | "Export PDF" → Save as PDF | Page count = slide count; every page full 16:9, no cropping, no extra blank page, backgrounds intact |
 | 7 | Open the PDF | No toolbar/counter/UI residue |
 | 8 | Open with `#3` in the URL | Lands directly on slide 3 |
+| 9 | Search the file for `data:image` | Each image appears once, each has `data-source`, no AI-added map |
 
 Any failure → send that row back to the agent verbatim: "Acceptance item X failed, symptom: …, fix and return the complete file."
 
 ---
 
-## Failure Mode Catalog (F1–F10)
+## Failure Mode Catalog (F1–F12)
 
 A shared vocabulary across agents: report bugs by number ("you committed F2 — fix it and resubmit"). Generating agents should sweep this catalog before delivering.
 
@@ -269,3 +283,5 @@ A shared vocabulary across agents: report bugs by number ("you committed F2 — 
 | F8 | Machine-check anchor drift | Checker fails across the board; deck can't be auto-verified | Keep contract item 7's fixed ids / classes / meta names / prefix / API signature |
 | F9 | Version mechanism broken | "Save new version" errors or revision log lost | Don't restructure revision-log; version only increments; cancel must roll back |
 | F10 | Layout collision (overlapping text) | Text overlaps; tables or bullets sliced by the footer | Obey the layout budget (bullets ≤6, ≤2 lines each, ≤1 table ≤5×4 per slide, paragraphs ≤3 lines); split slides; never shrink fonts, squeeze with inline styles, or absolutely-position content |
+| F11 | Map violation | The deck contains a map the AI drew itself / extracted from a paper or web page / embedded via a map service | Delete it; use words or a table instead; only a map the user personally provided may be embedded, tagged with data-source |
+| F12 | Duplicate embeds | The same data URI appears more than once; the file balloons for no reason | Use the asset library (symbol + use); embed each image exactly once |

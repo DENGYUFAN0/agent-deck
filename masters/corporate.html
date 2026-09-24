@@ -17,6 +17,8 @@
   --accent-2:#22d3ee;
   --line:#1e2d42;
   --soft:#131f31;
+  --font-en:-apple-system,"Segoe UI";
+  --font-zh:"Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Malgun Gothic";
 }
 /* ✂ THEME-TOKENS-END ✂ */
 *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
@@ -24,7 +26,7 @@ html,body{margin:0;padding:0;height:100%;}
 body{
   background:#05080d;
   color:var(--ink);
-  font-family:-apple-system,"Segoe UI","Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Malgun Gothic",sans-serif;
+  font-family:var(--font-en),var(--font-zh),sans-serif;
   overflow:hidden;
 }
 ::selection{background:#164e63;}
@@ -48,6 +50,7 @@ body{
 }
 .slide.active{display:flex;}
 .slide:focus{outline:none;}
+#deck>.assets{position:absolute;width:0;height:0;overflow:hidden;}
 
 /* ---- 幻灯片内部排版 ---- */
 .kicker{font-size:15px;letter-spacing:.22em;color:var(--accent-2);font-weight:700;margin:0 0 10px;}
@@ -420,6 +423,7 @@ body:not(.editing) .slide svg [data-value]:hover{opacity:.82;}
     <span><kbd>E</kbd></span><span>进入 / 退出编辑模式</span>
     <span><kbd>S</kbd></span><span>演讲者视图：本页备注、下一页、计时（弹窗，投屏观众看不到）</span>
     <span><kbd>Ctrl</kbd>+<kbd>S</kbd></span><span>保存新版本（已拦截浏览器原生「另存」，那样会丢修改）</span>
+    <span><kbd>Ctrl</kbd>+<kbd>I</kbd> / <kbd>B</kbd> / <kbd>U</kbd></span><span>编辑模式下选中文字：斜体 / 加粗 / 下划线。斜体只用于拉丁文字与统计符号（期刊名、<i>p</i>、<i>β</i>），中文不斜体，中文强调用加粗</span>
     <span><kbd>?</kbd> / <kbd>Esc</kbd></span><span>打开帮助 / 关闭浮层</span>
     <span>移动鼠标</span><span>唤出底部工具栏（静止 2.5 秒自动隐藏，放映时观众看不到操作痕迹）</span>
   </div>

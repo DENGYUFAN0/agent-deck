@@ -36,8 +36,8 @@ function warn(name, detail = '') {
 
 /* ================= 静态检查 ================= */
 console.log('\n[静态检查]');
-check('无外部资源引用（script src / 外链样式 / @import / url(http)）',
-  !/<script[^>]+\bsrc\s*=|<link\s[^>]*\bhref\s*=\s*["']https?:|@import\s|url\(\s*["']?https?:/i.test(source));
+check('无外部资源引用（script src / 外链样式 / @import / url(http) / iframe / 外链 img·object·embed）',
+  !/<script[^>]+\bsrc\s*=|<link\s[^>]*\bhref\s*=\s*["']https?:|@import\s|url\(\s*["']?https?:|<iframe\s[^>]*src=|<img\s[^>]*src\s*=\s*["']https?:|<object\s[^>]*data\s*=\s*["']https?:|<embed\s[^>]*src\s*=\s*["']https?:/i.test(source));
 check('打印页面尺寸 @page size:1280px 720px',
   /@page\s*\{[^}]*size\s*:\s*1280px\s+720px/i.test(source));
 check('meta deck-id 存在', /<meta\s+name="deck-id"\s+content="[^"]+"/.test(source));
@@ -73,6 +73,116 @@ check('母版内容界标存在（CONTENT-START / CONTENT-END）',
   check('创作样式区安全（仅 .x- 前缀 / @ 规则，禁越界机件）', badSel.length === 0,
     badSel.length ? '越界选择器: ' + badSel.slice(0, 3).join(' | ')
                   : (customBlock.replace(/\/\*[\s\S]*?\*\//g, '').trim() ? '有创作样式且全部合规' : '专区留空'));
+}
+
+/* 33–36 共用：取标签自身某属性的值（不看内容，只看开标签） */
+function attrVal(tag, name) {
+  const m = tag.match(new RegExp('\\b' + name + '\\s*=\\s*(["\'])((?:(?!\\1)[\\s\\S])*)\\1', 'i'));
+  return m ? m[2] : null;
+}
+function elemLabel(tag) {
+  return attrVal(tag, 'alt') || attrVal(tag, 'id') || tag.slice(0, 40).replace(/\s+/g, ' ');
+}
+
+/* 33: 位图来源标注 —— 每个 img、资产库(.assets 块内)每个 symbol 必须带非空 data-source */
+{
+  const assetsBlockMatch = source.match(/<svg\b[^>]*\bclass="assets"[^>]*>([\s\S]*?)<\/svg>/i);
+  const assetsBlock = assetsBlockMatch ? assetsBlockMatch[1] : '';
+  const imgTags = source.match(/<img\b[^>]*>/gi) || [];
+  const symbolTags = assetsBlock.match(/<symbol\b[^>]*>/gi) || [];
+  const bitmapTags = imgTags.concat(symbolTags);
+  const noSource = bitmapTags.filter(t => !(attrVal(t, 'data-source') || '').trim());
+  check('位图来源标注（每个 img / 资产库 symbol 带 data-source）', noSource.length === 0,
+    bitmapTags.length === 0 ? '无位图'
+      : (noSource.length ? '缺失: ' + noSource.slice(0, 3).map(elemLabel).join('、')
+                         : `共 ${bitmapTags.length} 个位图均已标注`));
+}
+
+/* 34: 地图纪律 —— 判定词命中的图必须标「用户提供」；源码任何位置不得命中地图服务黑名单 */
+{
+  const mapWords = ['map', 'atlas', '地图', '地形图', '行政区划'];
+  const mapBlacklist = ['leaflet', 'openstreetmap', 'mapbox', 'amap.com', 'map.baidu', 'google.com/maps', 'tianditu', '<iframe'];
+  const tagRe = /<(?:img|svg|symbol|figure|image)\b[^>]*>/gi;
+  const badElems = [];
+  let mapTagMatch;
+  while ((mapTagMatch = tagRe.exec(source))) {
+    const tag = mapTagMatch[0];
+    const hit = ['alt', 'aria-label', 'title', 'id', 'class', 'data-source'].some(a => {
+      const v = attrVal(tag, a);
+      return v && mapWords.some(w => v.toLowerCase().includes(w.toLowerCase()));
+    });
+    if (hit) {
+      const src = attrVal(tag, 'data-source');
+      if (!src || !/^(用户提供|user-provided)\s*[:：]/i.test(src)) badElems.push(elemLabel(tag));
+    }
+  }
+  const lowerSource = source.toLowerCase();
+  const blacklistHits = mapBlacklist.filter(w => lowerSource.includes(w.toLowerCase()));
+  const mapParts = [];
+  if (badElems.length) mapParts.push('疑似地图未标用户提供: ' + badElems.slice(0, 3).join('、'));
+  if (blacklistHits.length) mapParts.push('命中地图服务黑名单: ' + blacklistHits.join('、'));
+  check('地图纪律（地图只认用户提供；禁地图服务）', badElems.length === 0 && blacklistHits.length === 0,
+    mapParts.join('；'));
+}
+
+/* 35: 重复内嵌图片 —— 同一 data URI（payload ≥2000 字符才计）只许出现一次 */
+{
+  const dataUriRe = /data:image\/[a-z0-9.+-]+;base64,([A-Za-z0-9+/=]+)/gi;
+  const uriCounts = new Map();
+  let uriMatch;
+  while ((uriMatch = dataUriRe.exec(source))) {
+    const payload = uriMatch[1];
+    if (payload.length < 2000) continue;
+    uriCounts.set(payload, (uriCounts.get(payload) || 0) + 1);
+  }
+  const dupGroups = [...uriCounts.entries()].filter(([, c]) => c >= 2);
+  if (dupGroups.length === 0) {
+    check('重复内嵌图片（同一 data URI 只许出现一次）', true, `唯一位图 ${uriCounts.size} 个`);
+  } else {
+    const wastedKB = dupGroups.reduce((sum, [p, c]) => sum + p.length * (c - 1), 0) / 1024;
+    check('重复内嵌图片（同一 data URI 只许出现一次）', false,
+      `${dupGroups.length} 处重复，白占 ${wastedKB.toFixed(1)} KB（文件里存的是 base64 文本，1 字符=1 字节）；改用资产库 symbol+use`);
+  }
+}
+
+/* 36: 资产库引用完整 —— use 指向的 id 必须存在；.assets 内每个 symbol 必须被至少一个 use 引用 */
+{
+  const assetsBlockMatch = source.match(/<svg\b[^>]*\bclass="assets"[^>]*>([\s\S]*?)<\/svg>/i);
+  const assetsBlock = assetsBlockMatch ? assetsBlockMatch[1] : '';
+  const symbolIds = (assetsBlock.match(/<symbol\b[^>]*>/gi) || [])
+    .map(t => attrVal(t, 'id')).filter(Boolean);
+  const useRefs = (source.match(/<use\b[^>]*>/gi) || [])
+    .map(t => attrVal(t, 'xlink:href') || attrVal(t, 'href'))
+    .filter(h => h && h.startsWith('#'))
+    .map(h => h.slice(1));
+  const idExists = id => new RegExp('\\bid\\s*=\\s*["\']' + id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '["\']').test(source);
+  const dangling = [...new Set(useRefs.filter(id => !idExists(id)))];
+  const unused = symbolIds.filter(id => !useRefs.includes(id));
+  const assetProblems = [];
+  if (dangling.length) assetProblems.push('悬空引用: ' + dangling.slice(0, 3).map(id => '#' + id).join('、'));
+  if (unused.length) assetProblems.push('闲置资产: ' + unused.slice(0, 3).map(id => '#' + id).join('、'));
+  /* 资产库要求机件带 #deck>.assets 钩子：没有它，打印态容器留在文档流里，PDF 会多出一页空白（导读03 v05 实测 38≠37） */
+  if (assetsBlockMatch && !/#deck\s*>\s*\.assets\s*\{/.test(source)) {
+    assetProblems.push('机件缺 #deck>.assets 钩子（v0.8.0 之前的旧机件需补一行，否则 PDF 多一页空白）');
+  }
+  if (!assetsBlockMatch && useRefs.length === 0) {
+    check('资产库引用完整（use 指向存在的 asset id，asset 无闲置，机件带钩子）', true, '无资产库');
+  } else {
+    check('资产库引用完整（use 指向存在的 asset id，asset 无闲置，机件带钩子）', assetProblems.length === 0,
+      assetProblems.length ? assetProblems.join('；') : `${symbolIds.length} 个资产，${useRefs.length} 处引用，全部对应`);
+  }
+}
+
+/* 警告（不计分）：APA 式引用出现但内容区没有任何斜体（只看 CONTENT-START/END 之间；找不到界标则退回全文） */
+{
+  const csIdx = source.indexOf('CONTENT-START');
+  const ceIdx = source.indexOf('CONTENT-END');
+  const contentSlice = (csIdx !== -1 && ceIdx !== -1 && ceIdx > csIdx) ? source.slice(csIdx, ceIdx) : source;
+  const apaHits = (contentSlice.match(/\(\d{4}[a-z]?\)\.\s/g) || []).length;
+  const hasItalics = /<i[\s>]/.test(contentSlice) || /<em[\s>]/.test(contentSlice);
+  if (apaHits >= 1 && !hasItalics) {
+    warn('APA 引用有斜体', '检测到 APA 式引用但全文无斜体：期刊名/卷号应为 <i>');
+  }
 }
 
 /* ====== 本地服务器：只供本文件，其余一切请求拦截（等价断网） ====== */

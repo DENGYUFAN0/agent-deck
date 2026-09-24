@@ -18,7 +18,7 @@
 
 ## 字体与字号（1280×720 设计稿）
 
-- 字体栈：`-apple-system, "Segoe UI", "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", "Malgun Gothic", sans-serif`——**禁网络字体**（零依赖红线）。
+- 字体栈由 `--font-en` / `--font-zh` 令牌组成（✂ THEME-TOKENS ✂ 内），生成时按内容与风格一次定好，默认 `-apple-system,"Segoe UI"` + `"Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Malgun Gothic"`；衬线学术预设示例：`--font-en:"Times New Roman",Times,Georgia;` `--font-zh:"Noto Serif SC","Source Han Serif SC","STZhongsong","Songti SC","SimSun";`——**禁网络字体、禁内嵌字体文件**（零依赖红线）。
 - 封面 h1 60px / 内页 h2 36px / h3 22px / 正文 24px / 注释 16px / 页脚 13px。
 - 正文**不小于 22px**，投影可读是底线。
 
@@ -34,6 +34,10 @@
 - 一律内联 SVG，网格线 `--line`，非重点柱 `#b9c9d9`，重点柱 `--accent`；数值标在柱顶，坐标轴文字 14–15px `--muted`。
 - 交互（L2 可选）：图形元素带 `data-label`/`data-value`，放映态悬停查值；**柱顶静态数值不许省**——它是 PDF 的降级呈现。
 - 资产形式优先级：CSS/SVG 矢量 → KB 级小位图 base64 → 照片最后手段；禁位图截图（不可编辑、文件暴涨）。
+- 地图纪律：不直接加入任何地图，唯一例外是用户亲手提供的地图文件（标 `data-source: 用户提供：文件名`）。
+- 位图必带 `data-source`（用户提供 / 论文 / AI 绘制 / 网络 四选一前缀）。
+- 同图多页只嵌一次：走资产库（`<svg class="assets">` 内 `symbol` 定义、页内 `use` 引用），禁止重复内嵌同一 data URI。
+- 斜体规范：引用与参考文献按 APA 7 直接写 `<i>`，斜体只用于拉丁文与统计符号，中文不斜体、强调用 `<b>`。
 
 ## Do / Don't
 

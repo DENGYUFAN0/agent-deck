@@ -39,6 +39,7 @@ AI agent 时代的幻灯片——源文件 = 播放器 = 编辑器。
 - **版本内建** — 「保存新版本」弹系统保存对话框、把 `标题_v02_日期.html` 直接写回磁盘（File System Access API，不支持时降级下载），修改说明写入内嵌版本记录；<kbd>Ctrl</kbd>+<kbd>S</kbd> 已拦截（浏览器原生「另存网页」会无声丢掉你的修改）；
 - **一键 PDF** — `window.print()` + `@page` 恰好等于 PPT 16:9 页面：一片一页、隐藏 UI、保留背景、无末尾空白页，零库依赖；
 - **Agent 原生** — 一份成文契约（[PROMPT.md](PROMPT.md)）让**任何** AI agent（Claude / ChatGPT / Gemini / DeepSeek…）都能生成或修改合规文件。契约即接口。
+- **资产纪律（v0.8.0）** — 资产库让同一张位图全 deck 只嵌一次；每张位图必带 `data-source`；地图纪律（AI 不自加地图）；引用按 APA 直接写斜体；字体在生成时通过 `--font-en` / `--font-zh` 令牌一次定好。
 
 ## 一分钟上手
 
@@ -63,7 +64,7 @@ AI agent 时代的幻灯片——源文件 = 播放器 = 编辑器。
 
 ## 验收清单是可执行的
 
-每次 push，CI 都会用[合规校验器](checker/check.mjs)对**两个母版**各自动跑 **32 项验收**：断网加载（拦截一切外部请求）、翻页、现场编辑、自动暂存、纯文本粘贴、序列化、打印样式，连 PDF 页数和 16:9 页面尺寸都机检。你也可以对任何 deck 自己跑：
+每次 push，CI 都会用[合规校验器](checker/check.mjs)对**两个母版**各自动跑 **36 项验收**：断网加载（拦截一切外部请求）、翻页、现场编辑、自动暂存、纯文本粘贴、序列化、打印样式，连 PDF 页数和 16:9 页面尺寸都机检。你也可以对任何 deck 自己跑：
 
 ```bash
 cd checker && npm install && npx playwright install chromium
@@ -76,6 +77,7 @@ node check.mjs 你的文件.html
 
 | Agent | 模式 | 结果 |
 |-------|------|------|
+| Claude（参考实现） | 母版开发 v0.8.0 | **36/36**，两个母版各自通过（2026-09-24，加入第 33–36 项后补跑；一份 37 页真实 deck 改用资产库后 805,823 → 589,171 字节、内容零改动） |
 | Claude（参考实现） | 母版开发 | **32/32**，两个母版各自通过（2026-09-07 补跑，此前的 31/31 是加入第 32 项之前的数据） |
 | DeepSeek | A 段 · 母版填充 | **31/31**（第三轮，针对当时的 31 项版本；前两轮的失败驱动了 v0.4–v0.5 的范式修正，见 CHANGELOG） |
 
@@ -109,7 +111,7 @@ agent-deck 拿以上这些，刻意换来了单文件、零依赖、agent 可写
 | 文件 | 作用 |
 |------|------|
 | [template.html](template.html) | 学术浅色母版（正典）——可直接用的模板，也是给 agent 看的"标准答案" |
-| [masters/corporate.html](masters/corporate.html) | 企业路演母版——暗色大数字、八页路演叙事；机件同源、同过 32 项机检，含 ✂ THEME-TOKENS ✂ 品牌换色区 |
+| [masters/corporate.html](masters/corporate.html) | 企业路演母版——暗色大数字、八页路演叙事；机件同源、同过 36 项机检，含 ✂ THEME-TOKENS ✂ 品牌换色区 |
 | [PROMPT.md](PROMPT.md) | 契约 + 三段提示词 + 验收清单（**正典，中文**） |
 | [PROMPT.en.md](PROMPT.en.md) | 契约英文版 |
 | [METHODOLOGY.md](METHODOLOGY.md) | 方法论全文：技术定案理由、工作流、已知坑、扩展模块 |

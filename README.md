@@ -37,6 +37,7 @@ English&nbsp;·&nbsp;[简体中文](README.zh-CN.md)&nbsp;·&nbsp;[한국어](RE
 - **Versioned by design** — *Save new version* opens a system save dialog and writes `title_v02_date.html` straight back to disk (File System Access API; download fallback), with your change note appended to the embedded revision log. <kbd>Ctrl</kbd>+<kbd>S</kbd> is intercepted (the browser's native "save page" would silently lose your edits).
 - **One-click PDF** — `window.print()` with `@page` sized exactly like a PowerPoint 16:9 page. One slide per page, UI hidden, backgrounds preserved, no trailing blank page. Zero libraries.
 - **Agent-native** — a written contract ([PROMPT.md](PROMPT.md)) lets **any** AI agent (Claude, ChatGPT, Gemini, DeepSeek…) generate or modify compliant decks. The contract is the interface.
+- **Disciplined assets (v0.8.0)** — an asset library so a bitmap is embedded once across slides; every bitmap carries `data-source`; a map rule (no AI-drawn or scraped maps); APA italics written directly at generation time; fonts set once via `--font-en` / `--font-zh` tokens.
 
 ## Quick start
 
@@ -61,7 +62,7 @@ Then run the **60-second acceptance checklist** at the bottom of PROMPT.md. Any 
 
 ## The checklist is executable
 
-Every push runs the [conformance checker](checker/check.mjs) against **both masters** in CI — **32 automated checks** each: offline loading (all external requests blocked), navigation, live editing, autosave, plain-text paste, serialization, print CSS, even PDF page count and 16:9 page size. Verify any deck yourself:
+Every push runs the [conformance checker](checker/check.mjs) against **both masters** in CI — **36 automated checks** each: offline loading (all external requests blocked), navigation, live editing, autosave, plain-text paste, serialization, print CSS, even PDF page count and 16:9 page size. Verify any deck yourself:
 
 ```bash
 cd checker && npm install && npx playwright install chromium
@@ -74,6 +75,7 @@ Any deck from any agent that honors the contract's machine-checkable anchors (co
 
 | Agent | Mode | Result |
 |-------|------|--------|
+| Claude (reference) | master development v0.8.0 | **36/36** on both masters (2026-09-24, re-run after checks 33–36 were added; a real 37-slide deck rebuilt with the asset library shrank 805,823 → 589,171 bytes with zero content change) |
 | Claude (reference) | master development | **32/32** on both masters (2026-09-07, re-run after the 32nd check was added) |
 | DeepSeek | A · template fill | **31/31** (3rd run, against the 31-check version; runs 1–2 failed and drove the paradigm fixes — see CHANGELOG v0.4–v0.5) |
 
@@ -107,7 +109,7 @@ Copy [`skill/`](skill/) to `~/.claude/skills/agent-deck/` and say `/agent-deck`.
 | File | Role |
 |------|------|
 | [template.html](template.html) | Academic light master (canonical) — a ready-to-use deck and the "gold answer" you can show any agent |
-| [masters/corporate.html](masters/corporate.html) | Corporate pitch master — dark, big-number stats, 8-slide pitch narrative; same machinery, same 32 checks, with a ✂ THEME-TOKENS ✂ brand-color zone |
+| [masters/corporate.html](masters/corporate.html) | Corporate pitch master — dark, big-number stats, 8-slide pitch narrative; same machinery, same 36 checks, with a ✂ THEME-TOKENS ✂ brand-color zone |
 | [PROMPT.md](PROMPT.md) | The contract, three usage prompts, acceptance checklist (**canonical, Chinese**) |
 | [PROMPT.en.md](PROMPT.en.md) | English translation of the contract |
 | [METHODOLOGY.md](METHODOLOGY.md) | Full methodology: design rationale, workflow, known pitfalls (Chinese) |
