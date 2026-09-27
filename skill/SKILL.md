@@ -16,6 +16,7 @@ description: |
 - **契约**：仓库根目录 `PROMPT.md` —— 默认走 A 段「母版填充」（两条铁律 + 组件说明书）；完整契约见 A+ 段（硬性要求 1–7 + 可选 8/9），契约即接口，任何一条不满足都算失败；
 - **基底**：仓库根目录 `template.html` —— 学术浅色母版（正典）；路演/发布/提案场景改用 `masters/corporate.html`（企业暗色，场景路由见 PROMPT.md 文首；其 THEME-TOKENS 换色须经用户确认）；
 - **视觉**：仓库根目录 `DESIGN.md` —— 学术浅色，动 UI 前必读；
+- **配图**：`skill/references/figure-guide.md` —— SVG 绘制规范与自检流程；
 - 仓库地址：https://github.com/DENGYUFAN0/agent-deck 。
 
 ## 流程
@@ -26,7 +27,7 @@ description: |
    - 用户点名要创造感 → 走 PROMPT.md 的 A-max 创作模式（自由构版 + custom-style 区仅 .x- 前缀类 + 令牌换肤须确认），建议先出策划稿（A-pro）；
    - 改现有 deck → 按 PROMPT.md B 段规则增量修改，不破坏 meta / revision-log 结构。
 3. **元数据**：deck-id = 主题英文或拼音 + 日期（如 `topic-20260707`）；新文件 deck-version 从 1 起；文件名 `主题_v01_日期.html`。
-4. **默认值**（用户没说就用这些）：汇报人【姓名】占位；16:9 学术浅色；语言跟随用户。
+4. **默认值**（用户没说就用这些）：汇报人【姓名】占位；16:9 学术浅色；语言跟随用户；组会场景用模板的 7 页正文结构＋可选第 8 页参考文献（素材有引用才保留）。
 5. **产出后必须自动验证**（起本地服务器或预览面板，逐项 eval 检查）：
    - `window.deck` API 齐全（脚本没被截断的铁证）；
    - 翻页后页码变化；
@@ -34,7 +35,21 @@ description: |
    - `window.deck.serialize()` 以 `<!DOCTYPE html>` 开头、含 revision-log；
    - 全文无 `http(s)://` 外部资源引用（零依赖红线）。
    - checker 36 项全过（含位图来源标注、地图纪律、重复内嵌图片、资产库引用完整）；
-6. **交付**：给出文件路径 + 提醒用户跑 PROMPT.md 文末 60 秒验收清单里机器测不了的两条：断网双击打开、导出 PDF 核对页数与 16:9。
+6. **交付**：给出文件路径 + 提醒用户跑 PROMPT.md 文末 60 秒验收清单里机器测不了的两条：断网双击打开、导出 PDF 核对页数与 16:9；需打印讲稿时跑 `tools/script_docx.py --mode teleprompter|compact <deck.html>`。
+
+## 复杂 deck 可选流水线
+
+需要从同一内容派生第二份产物（英文孪生版 / 讲稿 docx / 备份 PPT / 资产库位图）时启用：
+
+**内容源** → **build 拼母版** → **checker 36 项** → **shots 逐页截图/PDF** → **script_docx 讲稿**
+
+- **内容源**：片段或 spec 文件（YAML/JSON/Python）或现有 deck 某个页面；
+- **build**（build.py / build.js）：单向生成器，按 template.html 的 title/deck-id 字面量拼接目标母版（仅对学术正典有效，企业母版走母版填充）；
+- **checker**：`cd checker && node check.mjs <deck.html>` 验证 36 项全过；
+- **shots**：`node checker/shots.mjs <deck.html> --out <dir>` 逐页截 PNG 与输出 PDF；
+- **script_docx**：`python tools/script_docx.py <deck.html> --mode teleprompter|compact --out <file.docx>` 生成讲稿；
+
+**单源纪律**：build 是单向生成，产物一旦在浏览器里「保存新版本」（deck-version ≥ 2），HTML 即唯一源、spec/片段视为退役；重建前必须先把 vN 改动回填片段。
 
 ## 红线
 

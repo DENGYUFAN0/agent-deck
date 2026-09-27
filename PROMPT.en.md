@@ -47,14 +47,16 @@ Build a new deck for me on top of the attached agent-deck master. The master car
 - Speaker notes: <aside class="notes">visible only in presenter view (S key)</aside>
 - Bitmap: <img src="data:…" alt="…" data-source="user-provided: xx.png"> (KB-scale, compressed base64; maps only from the user)
 - Asset library (embed a reused image once): right after CONTENT-START, before the first section, place <svg class="assets" width="0" height="0" aria-hidden="true" focusable="false">, containing <symbol id="asset-name" viewBox="0 0 W H" data-source="…"><image href="data:…" width="W" height="H"/></symbol>; reference it per slide with <svg viewBox="0 0 W H" role="img" aria-label="…"><use href="#asset-name"/></svg>
+- References slide (optional): <div class="refs"><p class="refhead">optional group heading</p><p>APA entry…</p></div>; `.refs` fixes the two-column layout and font size, `.refhead` marks an optional group heading — only when the material itself is grouped; entries must come only from the user's material, never fabricated, never a DOI written from memory
 
-【Layout menu】For every slide, first pick one of **the chosen master's** ready-made recipes and copy the corresponding slide's structure — never invent your own layout (below are the academic master's 7; corporate page order is in the routing table above):
-cover = master slide 1 | two-column progress/comparison = slide 2 | roadmap = slide 3 | bullets + table = slide 4 | chart = slide 5 | questions = slide 6 | action list = slide 7
+【Layout menu】For every slide, first pick one of **the chosen master's** ready-made recipes and copy the corresponding slide's structure — never invent your own layout (below are the academic master's 8; corporate page order is in the routing table above):
+cover = master slide 1 | two-column progress/comparison = slide 2 | roadmap = slide 3 | bullets + table = slide 4 | chart = slide 5 | questions = slide 6 | action list = slide 7 | references (optional) = slide 8
 
 【Layout budget】Hard numbers — count them page by page before delivery; this is the lifeline against over-dense pages and overlapping text (F10):
 - Exactly 1 kicker + 1 h2 per slide (cover excepted); body bullets ≤ 6 per slide, each ≤ 2 lines (~15 words);
 - With two columns, ≤ 5 items per column; at most 1 table per slide, tables ≤ 5 rows × 4 columns; running paragraphs ≤ 3 lines, longer becomes bullets;
-- 8–15 slides recommended per deck; when content doesn't fit, the ONLY legal fix is splitting the slide — never shrink font sizes, never add inline styles to squeeze line-height/margins, never absolutely-position content elements.
+- References slide ≤ 14 entries per page; split into (1/2)(2/2) when it runs over; it is the only slide allowed below 22px — its font size is fixed by the master's .refs, never shrink it further;
+- 8–15 slides recommended per deck; when content doesn't fit, the ONLY legal fix is splitting the slide — never shrink font sizes (the .refs references page is the sole exemption), never add inline styles to squeeze line-height/margins, never absolutely-position content elements.
 
 【Content】
 - Scenario: 【lab meeting / thesis defense / project review / course presentation / any】
@@ -80,6 +82,8 @@ Scenario: 【lab meeting / pitch / …】  Master: 【academic / corporate】  O
 ```
 
 After the user annotates and confirms, send step two: "Following the confirmed plan, do section-A template fill and return the complete single-file HTML." Drift gets corrected at the cheap plan stage, an order of magnitude cheaper than reworking tens of KB of HTML.
+
+Default figure workflow: see skill/references/figure-guide.md; self-check inline SVGs with checker/render_svg.mjs first.
 
 ---
 
@@ -113,7 +117,9 @@ Creative code of conduct (violations demote you back to section A):
 - Every invented layout gets one line in the plan: which standard recipe it replaces and why
   it is better;
 - Delivery must still pass all 36 checker items — the custom-style zone has a dedicated check,
-  and any out-of-bounds selector fails it.
+  and any out-of-bounds selector fails it;
+- Default figure workflow: see skill/references/figure-guide.md; self-check inline SVGs with
+  checker/render_svg.mjs first.
 ```
 
 ---
@@ -185,7 +191,8 @@ Generate a single-file HTML slide deck for me (scenario: 【lab meeting / thesis
 8. Speaker notes & presenter view (optional enhancement: recommended, not counted as an acceptance failure)
    - Each slide may carry an <aside class="notes"> block: always hidden in presentation and print; shown as a distinct editable block in edit mode, with an empty one auto-added to note-less slides on entering edit mode;
    - The S key or a "Presenter" toolbar button opens a popup presenter view: current notes, next-slide preview, page counter, elapsed timer; the popup's DOM is driven entirely by the main window — write no script inside the popup (avoids F2 script truncation);
-   - The overflow check must temporarily exclude note blocks to avoid false positives; serialization strips empty note blocks to keep archives clean.
+   - The overflow check must temporarily exclude note blocks to avoid false positives; serialization strips empty note blocks to keep archives clean;
+   - Notes are the sole source for the presenter script; the printable script is derived from the file's aside.notes by tools/script_docx.py — never maintain a separate script file.
 
 9. L2 expressiveness modules (all optional, scenario-dependent; before implementing any, it must pass three questions: still a single offline file / degrades in PDF to a predictable static rendering / edit mode unharmed)
    - Interactive charts (recommended first): SVG shapes carry data-label / data-value attributes; while presenting, hovering shows a "label: value" tooltip (one reusable fixed-position element, id=charttip); hovering is disabled in edit mode; the tooltip is hidden in print, and static values must be printed on the chart as the PDF fallback;
@@ -195,7 +202,7 @@ Generate a single-file HTML slide deck for me (scenario: 【lab meeting / thesis
 
 - Academic, light theme: white background #ffffff, body text #1a2332, primary #0f4c81 (deep blue), secondary #1a7f8e (teal), light line #dde4ec, light fill #f4f7fa; restrained and clean, no flashy animations;
 - Font stack made of the --font-en / --font-zh tokens inside ✂ THEME-TOKENS ✂ (default -apple-system,"Segoe UI" + "Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Malgun Gothic"), chosen once at generation time by content and style — no external fonts, no embedded font files, covers Latin/Chinese/Korean;
-- Body text ≥ 22px (at the 1280×720 design size) for projector readability; restrained information density — one key point per slide;
+- Body text ≥ 22px (at the 1280×720 design size) for projector readability, except the references page; restrained information density — one key point per slide;
 - Visual asset priority: CSS / inline SVG vectors → tiny KB-scale bitmaps as base64 → photos as a last resort (compressed, base64) — asset forms must be compatible with the single-file constraint;
 - Uniform section headers: a small letter-spaced kicker (e.g. "01 · PROGRESS") + a large title + a short primary-color underline;
 - The same layout budget as section A applies (bullets ≤ 6, each ≤ 2 lines, at most 1 table per slide and ≤ 5×4, paragraphs ≤ 3 lines, split when it doesn't fit) — guards against overlapping text (F10);
@@ -203,7 +210,7 @@ Generate a single-file HTML slide deck for me (scenario: 【lab meeting / thesis
 
 【III. Content】
 
-Build the slides from this outline (where I left gaps, fill in conventional placeholders marked with 【】 for me to complete):
+Build the slides from this outline (the outline below is the preset for an academic lab meeting — for other scenarios just swap in your own; where I left gaps, fill in conventional placeholders marked with 【】 for me to complete):
 
 - Cover: title 【…】, presenter 【…】, advisor 【…】, date 【…】
 - Progress overview (last week's commitments + one-sentence summary)
@@ -258,7 +265,7 @@ mark content gaps with 【】 placeholders; return the complete single-file HTML
 | 3 | Press E, click a title, type | Text edits in place; navigation keys inert while editing |
 | 4 | Edit something, then reload | "Restore / Discard" banner appears on top |
 | 5 | Click "Save new version", enter a note | Downloads `title_v02_date.html`; opening it, "History" shows your note |
-| 6 | "Export PDF" → Save as PDF | Page count = slide count; every page full 16:9, no cropping, no extra blank page, backgrounds intact |
+| 6 | "Export PDF" → Save as PDF; or run `node checker/shots.mjs <deck> --out <dir>` to dump per-slide PNGs and a PDF automatically | Page count = slide count; every page full 16:9, no cropping, no extra blank page, backgrounds intact |
 | 7 | Open the PDF | No toolbar/counter/UI residue |
 | 8 | Open with `#3` in the URL | Lands directly on slide 3 |
 | 9 | Search the file for `data:image` | Each image appears once, each has `data-source`, no AI-added map |

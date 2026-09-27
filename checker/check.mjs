@@ -173,15 +173,27 @@ function elemLabel(tag) {
   }
 }
 
-/* 警告（不计分）：APA 式引用出现但内容区没有任何斜体（只看 CONTENT-START/END 之间；找不到界标则退回全文） */
+/* 警告（不计分）：APA 式引用逐条判——无关的 <i> 不该给全文放行，每条引用各自认领自己的斜体
+   （只看 CONTENT-START/END 之间；找不到界标则退回全文） */
 {
   const csIdx = source.indexOf('CONTENT-START');
   const ceIdx = source.indexOf('CONTENT-END');
   const contentSlice = (csIdx !== -1 && ceIdx !== -1 && ceIdx > csIdx) ? source.slice(csIdx, ceIdx) : source;
-  const apaHits = (contentSlice.match(/\(\d{4}[a-z]?\)\.\s/g) || []).length;
-  const hasItalics = /<i[\s>]/.test(contentSlice) || /<em[\s>]/.test(contentSlice);
-  if (apaHits >= 1 && !hasItalics) {
-    warn('APA 引用有斜体', '检测到 APA 式引用但全文无斜体：期刊名/卷号应为 <i>');
+  const apaRe = /\(\d{4}[a-z]?\)\.\s/g;
+  const blockEndRe = /<\/p>|<\/li>|<\/td>|<br\s*\/?>/i;
+  const missing = [];
+  let total = 0;
+  let m;
+  while ((m = apaRe.exec(contentSlice))) {
+    total++;
+    const rest = contentSlice.slice(m.index);
+    const endM = rest.match(blockEndRe);
+    const domain = endM ? rest.slice(0, endM.index) : rest.slice(0, 600);
+    if (!/<i[\s>]|<em[\s>]|《/.test(domain)) missing.push(domain);
+  }
+  if (missing.length >= 1) {
+    const first = missing[0].replace(/\s+/g, ' ').trim().slice(0, 60);
+    warn('APA 引用有斜体', `参考文献 ${missing.length}/${total} 条无斜体：期刊名/卷号/书名应为 <i>；首条：${first}`);
   }
 }
 
@@ -271,19 +283,24 @@ try {
     });
     check('井号深链直达（#3）', deep === 3, `落在第 ${deep} 页`);
 
-    /* 逐页版式（F10 叠字探测）：每页无超高、正文不压页脚、容器无内溢——设计下限的机检 */
+    /* 逐页版式（F10 叠字探测）：每页无超高、无横溢、正文不压页脚、容器无内溢——设计下限的机检 */
     const badPages = await page.evaluate(() => {
       const slides = Array.from(document.querySelectorAll('.slide'));
       const bad = [];
       slides.forEach((s, i) => {
         window.deck.go(i + 1);
+        /* 定格动效终态：翻页动画进行中量高度/位置会抓到过渡中间值，误判 */
+        document.getAnimations().forEach(function (a) { try { a.finish(); } catch (e) { /* 无限循环动画 finish 会抛错，跳过即可 */ } });
         const problems = [];
         if (s.scrollHeight - s.clientHeight > 4) problems.push('超高');
+        if (s.scrollWidth - s.clientWidth > 4) problems.push('横溢');
         const foot = s.querySelector('.slide-foot');
         if (foot) {
           const ft = foot.getBoundingClientRect().top;
+          /* 排除母版自带的 aside.notes（演讲者备注，放映不可见）与 .cover-hint（封面角标，
+             与 slide-foot 同列出现时天然贴近页脚），及二者的所有后代 */
           const hit = Array.from(s.children).some(el => {
-            if (el === foot || el.matches('aside.notes')) return false;
+            if (el === foot || el.matches('aside.notes') || el.matches('.cover-hint')) return false;
             const r = el.getBoundingClientRect();
             return r.height > 0 && r.bottom > ft + 2;
           });
@@ -298,7 +315,7 @@ try {
       window.deck.go(3); /* 回到深链位，供后续编辑测试使用 */
       return bad;
     });
-    check('逐页版式：无超高、不压页脚、容器无内溢（F10 叠字探测）', badPages.length === 0,
+    check('逐页版式：无超高、无横溢、不压页脚、容器无内溢（F10 叠字探测）', badPages.length === 0,
       badPages.length ? '问题页: ' + badPages.join('、') : `全部 ${slideCount} 页干净`);
 
     /* ================= 打印与 PDF ================= */

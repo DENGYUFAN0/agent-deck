@@ -79,6 +79,10 @@ th{background:var(--soft);color:var(--accent);}
 .roadmap li b{display:block;font-size:17px;color:var(--ink);margin-bottom:6px;}
 .roadmap li.now{border-top-color:var(--accent);background:#e9f2f9;}
 .roadmap li.now b{color:var(--accent);}
+/* ---- 学术母版专属 · 参考文献版式：唯一获准低于 22px 的页（不讲、只供查证）；高度只准 auto，禁 flex:1/min-height/overflow:hidden，溢出保持纵向让超高检测抓住 ---- */
+.refs{columns:2;column-gap:40px;font-size:13px;line-height:1.35;color:var(--muted);}
+.refs p{margin:0 0 6px;break-inside:avoid;padding-left:1.4em;text-indent:-1.4em;}
+.refs .refhead{padding-left:0;text-indent:0;font-weight:700;color:var(--accent-2);break-after:avoid;}
 .slide-foot{
   position:absolute;left:84px;right:84px;bottom:26px;
   display:flex;justify-content:space-between;
@@ -93,6 +97,7 @@ body.editing .slide aside.notes{
   display:block;background:#fffbe8;border:1px dashed #d9c766;border-radius:8px;
   padding:10px 14px;margin-top:18px;font-size:16px;line-height:1.6;color:#6b5d1f;
 }
+.slide.measuring aside.notes{display:none !important;}
 body.editing .slide aside.notes::before{
   content:'演讲者备注 · 放映与 PDF 不可见，按 S 在演讲者视图查看';
   display:block;font-size:12px;font-weight:700;color:#a08d2c;margin-bottom:4px;
@@ -361,6 +366,19 @@ body:not(.editing) .slide svg [data-value]:hover{opacity:.82;}
     <div class="slide-foot"><span>【研究题目缩写】 · 组会汇报</span><span class="foot-num"></span></div>
   </section>
 
+  <!-- 8 · 参考文献（可选页：素材没有引用就整页删掉；条目只准来自用户素材，禁补造、禁凭记忆写 DOI） -->
+  <section class="slide">
+    <p class="kicker">07 · 参考文献</p>
+    <h2>References</h2>
+    <div class="refs">
+      <p class="refhead">【分组标题，仅当素材本身分组时保留】</p>
+      <p>【Author, A. A., &amp; Author, B. B. (2024). Title of the article. <i>Journal Name</i>, <i>12</i>(3), 45–67.】</p>
+      <p>【Author, C. C. (2023). <i>Book title</i>. Publisher.】</p>
+      <p>【作者（2022）。文章题目。<i>期刊名</i>，卷（期），页码。】</p>
+    </div>
+    <div class="slide-foot"><span>【研究题目缩写】 · 组会汇报</span><span class="foot-num"></span></div>
+  </section>
+
 <!-- ✂ CONTENT-END：内容区结束。此界标之外（样式、脚本、工具栏、浮层）一个字符不许动 ✂ -->
 </div>
 
@@ -483,11 +501,9 @@ function toggleEdit(force){
 /* 内容超高检测：超出 720px 设计稿的部分，放映和 PDF 中都会被裁掉 */
 function checkOverflow(){
   var s=slides[cur];
-  /* 备注块放映时不显示，不计入超高 */
-  var notes=Array.prototype.slice.call(s.querySelectorAll('aside.notes'));
-  notes.forEach(function(n){n.style.display='none';});
+  s.classList.add('measuring');
   var over=s.scrollHeight-s.clientHeight>4;
-  notes.forEach(function(n){n.style.display='';});
+  s.classList.remove('measuring');
   if(over&&!s.classList.contains('overflow'))toast('注意：本页内容已超出幻灯片高度，超出部分放映和 PDF 中都会被裁掉，建议拆页',4200);
   s.classList.toggle('overflow',over);
 }
@@ -535,6 +551,27 @@ document.addEventListener('paste',function(e){
     document.execCommand('insertText',false,text);
   }
 });
+/* 三击整行选中时，Blink 会把选区终点延伸到下一块级元素开头，随后输入会把下一块整段吞进当前元素。
+   在选区形成时把终点收回本块末尾（只处理 editing 态、三击、非折叠选区；拖选/Shift 选区不动）。 */
+document.addEventListener('click',function(e){
+  if(!editing||e.detail<3)return;
+  var sel=window.getSelection();
+  if(!sel||!sel.rangeCount||sel.isCollapsed)return;
+  var range=sel.getRangeAt(0);
+  var BLOCK=/^(H[1-6]|P|LI|TD|TH|DT|DD|FIGCAPTION|BLOCKQUOTE|PRE)$/;
+  var node=range.startContainer;
+  var block=node.nodeType===1?node:node.parentNode;
+  while(block&&!(BLOCK.test(block.tagName)&&block.closest('.slide')))block=block.parentNode;
+  if(!block||block.contains(range.endContainer)&&range.endContainer!==block)return;
+  if(block.contains(range.endContainer)&&range.endContainer===block&&range.endOffset<block.childNodes.length)return;
+  var last=block.childNodes.length;
+  for(var i=0;i<block.childNodes.length;i++){
+    var c=block.childNodes[i];
+    if(c.nodeType===1){var d=getComputedStyle(c).display;if(/^(block|list-item|table|flex|grid)/.test(d)){last=i;break;}}
+  }
+  range.setEnd(block,last);
+  sel.removeAllRanges();sel.addRange(range);
+},true);
 /* 打开文件时若发现未落盘的暂存，提示恢复 */
 function checkRestore(){
   var d=null;
@@ -569,6 +606,8 @@ function serialize(){
   $$('aside.notes').forEach(function(n){
     if(!n.textContent.trim()&&!n.querySelector('img,svg'))n.parentNode.removeChild(n);
   });
+  /* 旧机件 checkOverflow 留下的 style="" 残留：先 getAttribute 触发 Blink 惰性同步，再 removeAttribute 才真正干净 */
+  $$('.slide [style=""]').forEach(function(n){n.getAttribute('style');n.removeAttribute('style');});
   return '<!DOCTYPE html>\n'+document.documentElement.outerHTML;
 }
 /* 保存兜底路径：Blob 下载（Firefox/Safari 或系统对话框不可用时） */

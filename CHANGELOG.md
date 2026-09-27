@@ -1,5 +1,34 @@
 # Changelog
 
+## v0.9.0 — 2026-09-27
+
+自检优化战役：六路侦察合并 40 条候选，Fable 双镜头对抗裁定放行 10 条（C06/C12/C13/C15/C16/C19/C27/C36/C38/C39）。
+
+### 机件
+- 三击整行选中吞并相邻块（C15）：捕获阶段 click 监听把三击选区终点收回本块末尾；两母版逐字同段；旧机件 deck 须走本版迁移才享受修复；
+- checkOverflow 残留 `style=""`（C36）：改用 `.slide.measuring aside.notes{display:none!important;}`，不再直写 `el.style`；serialize() 新增旧残留清洗一行；
+- 参考文献页 `.refs`/`.refhead`（C19）：学术正典新增可选第 8 页，双栏排版，唯一获准低于 22px 的页，字号由 `.refs` 固定禁再缩。
+
+### checker
+- F10 动效定格＋`.cover-hint` 排除（C27）：`window.deck.go` 后 `getAnimations().forEach(a=>a.finish())` 定格终态，压页脚扫描排除母版自带的 `.cover-hint`；
+- 逐页横溢检测（C19）：`scrollWidth-clientWidth>4` 判横溢；
+- APA 斜体警告改逐条判（C39）：命中年份缩写后取条目域找斜体标签，缺失即报「N/M 条无斜体」，仍为警告不计分。
+
+### 工具
+- `checker/shots.mjs`：`node shots.mjs <deck.html> --out <dir> [--pdf <file>]`，逐页截图 + PDF + `shots_report.json` 落盘；
+- `checker/render_svg.mjs`：`node render_svg.mjs <svg…> --deck <deck.html> --out <dir>`，配图 minFont/outside 自检；
+- `tools/script_docx.py`：`python tools/script_docx.py <deck.html> --mode teleprompter|compact`，从 `aside.notes` 生成讲稿 docx。
+
+### 契约与文档
+- 版式菜单升级为 8 式，新增可选第 8 页参考文献版式规则（条目只准来自用户素材、≤14 条/页、字号豁免）；
+- 新增 `skill/references/figure-guide.md` 配图方法论指南；
+- 讲稿唯一来源纪律：讲稿由 `tools/script_docx.py` 从 `aside.notes` 派生，不另立讲稿数据源；
+- PROMPT.en.md 补译 C38 遗漏分句。
+
+### 实证
+- 自检优化战役：六路侦察合并 40 条候选，Fable 双镜头对抗裁定放行 10 条；
+- 自我介绍 v03：`.slide.active .x-rise` 系选择器越界回改（checker 第 32 项）。
+
 ## v0.8.0 — 2026-09-24
 
 四条纪律落地：地图纪律升级为通用规则、位图强制来源标注、同图多页只嵌一次、斜体与字体不做运行时机件。起因见「实证」。

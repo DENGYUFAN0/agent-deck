@@ -40,6 +40,7 @@ AI agent 时代的幻灯片——源文件 = 播放器 = 编辑器。
 - **一键 PDF** — `window.print()` + `@page` 恰好等于 PPT 16:9 页面：一片一页、隐藏 UI、保留背景、无末尾空白页，零库依赖；
 - **Agent 原生** — 一份成文契约（[PROMPT.md](PROMPT.md)）让**任何** AI agent（Claude / ChatGPT / Gemini / DeepSeek…）都能生成或修改合规文件。契约即接口。
 - **资产纪律（v0.8.0）** — 资产库让同一张位图全 deck 只嵌一次；每张位图必带 `data-source`；地图纪律（AI 不自加地图）；引用按 APA 直接写斜体；字体在生成时通过 `--font-en` / `--font-zh` 令牌一次定好。
+- **参考文献与工具链（v0.9.0）** — 可选第 8 页参考文献版式（`.refs`，≤14 条/页，唯一字号豁免）；`checker/shots.mjs` 逐页截图/PDF 落盘；`checker/render_svg.mjs` 配图自检；`tools/script_docx.py` 把 `aside.notes` 转成讲稿 docx（teleprompter/compact 两种模式）。
 
 ## 一分钟上手
 
@@ -71,12 +72,15 @@ cd checker && npm install && npx playwright install chromium
 node check.mjs 你的文件.html
 ```
 
+也可以自动出逐页 PNG 与 PDF 快照：`node checker/shots.mjs 你的文件.html --out <dir>`。
+
 只要 agent 守住契约第 7 条的机器验收锚点，它生成的任何 deck 都能这样机检。欢迎提交跨 agent 的合规报告。
 
 ### 跨 agent 合规记录
 
 | Agent | 模式 | 结果 |
 |-------|------|------|
+| Claude（参考实现） | 母版开发 v0.9.0 | **36/36**，两个母版各自通过（2026-09-27，F10 动效定格 / 横溢 / APA 逐条警告改动后补跑）；5 份真实 deck 复检：四份 36/36，一份 35/36（遗留地图图件待用户裁决） |
 | Claude（参考实现） | 母版开发 v0.8.0 | **36/36**，两个母版各自通过（2026-09-24，加入第 33–36 项后补跑；一份 37 页真实 deck 改用资产库后 805,823 → 589,171 字节、内容零改动） |
 | Claude（参考实现） | 母版开发 | **32/32**，两个母版各自通过（2026-09-07 补跑，此前的 31/31 是加入第 32 项之前的数据） |
 | DeepSeek | A 段 · 母版填充 | **31/31**（第三轮，针对当时的 31 项版本；前两轮的失败驱动了 v0.4–v0.5 的范式修正，见 CHANGELOG） |
@@ -117,6 +121,10 @@ agent-deck 拿以上这些，刻意换来了单文件、零依赖、agent 可写
 | [METHODOLOGY.md](METHODOLOGY.md) | 方法论全文：技术定案理由、工作流、已知坑、扩展模块 |
 | [DESIGN.md](DESIGN.md) | 视觉规范（动 UI 前先读） |
 | [skill/SKILL.md](skill/SKILL.md) | Claude Code skill |
+| [checker/shots.mjs](checker/shots.mjs) | 逐页截图 + PDF 导出 CLI |
+| [checker/render_svg.mjs](checker/render_svg.mjs) | 内联 SVG 配图自检 CLI（minFont/outside） |
+| [tools/script_docx.py](tools/script_docx.py) | 讲稿 docx 生成器，数据源为 `aside.notes` |
+| [skill/references/figure-guide.md](skill/references/figure-guide.md) | 配图方法论指南 |
 
 ## 纪律（只记三条）
 

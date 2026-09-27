@@ -38,6 +38,7 @@ English&nbsp;·&nbsp;[简体中文](README.zh-CN.md)&nbsp;·&nbsp;[한국어](RE
 - **One-click PDF** — `window.print()` with `@page` sized exactly like a PowerPoint 16:9 page. One slide per page, UI hidden, backgrounds preserved, no trailing blank page. Zero libraries.
 - **Agent-native** — a written contract ([PROMPT.md](PROMPT.md)) lets **any** AI agent (Claude, ChatGPT, Gemini, DeepSeek…) generate or modify compliant decks. The contract is the interface.
 - **Disciplined assets (v0.8.0)** — an asset library so a bitmap is embedded once across slides; every bitmap carries `data-source`; a map rule (no AI-drawn or scraped maps); APA italics written directly at generation time; fonts set once via `--font-en` / `--font-zh` tokens.
+- **References & tooling (v0.9.0)** — an optional 8th-slide references layout (`.refs`, ≤14 entries/page, the sole font-size exemption); `checker/shots.mjs` for per-slide PNG/PDF export; `checker/render_svg.mjs` for figure self-checks; `tools/script_docx.py` turns `aside.notes` into a presenter script (teleprompter/compact).
 
 ## Quick start
 
@@ -69,12 +70,15 @@ cd checker && npm install && npx playwright install chromium
 node check.mjs path/to/your-deck.html
 ```
 
+Or dump per-slide PNGs and a PDF snapshot automatically: `node checker/shots.mjs path/to/your-deck.html --out <dir>`.
+
 Any deck from any agent that honors the contract's machine-checkable anchors (contract item 7) can be verified the same way. Cross-agent conformance reports are welcome.
 
 ### Cross-agent conformance record
 
 | Agent | Mode | Result |
 |-------|------|--------|
+| Claude (reference) | master development v0.9.0 | **36/36** on both masters (2026-09-27, re-run after the F10 animation-freeze / horizontal-overflow / per-entry APA warning changes); 5 real decks re-checked: four at 36/36, one at 35/36 pending the user's decision on a legacy map figure |
 | Claude (reference) | master development v0.8.0 | **36/36** on both masters (2026-09-24, re-run after checks 33–36 were added; a real 37-slide deck rebuilt with the asset library shrank 805,823 → 589,171 bytes with zero content change) |
 | Claude (reference) | master development | **32/32** on both masters (2026-09-07, re-run after the 32nd check was added) |
 | DeepSeek | A · template fill | **31/31** (3rd run, against the 31-check version; runs 1–2 failed and drove the paradigm fixes — see CHANGELOG v0.4–v0.5) |
@@ -115,6 +119,10 @@ Copy [`skill/`](skill/) to `~/.claude/skills/agent-deck/` and say `/agent-deck`.
 | [METHODOLOGY.md](METHODOLOGY.md) | Full methodology: design rationale, workflow, known pitfalls (Chinese) |
 | [DESIGN.md](DESIGN.md) | Visual identity spec (Chinese) |
 | [skill/SKILL.md](skill/SKILL.md) | Claude Code skill |
+| [checker/shots.mjs](checker/shots.mjs) | Per-slide screenshot + PDF export CLI |
+| [checker/render_svg.mjs](checker/render_svg.mjs) | Inline-SVG figure self-check CLI (minFont/outside) |
+| [tools/script_docx.py](tools/script_docx.py) | Presenter-script docx generator, sourced from `aside.notes` |
+| [skill/references/figure-guide.md](skill/references/figure-guide.md) | Figure-making guide for charts and illustrations |
 
 ## Three rules of discipline
 

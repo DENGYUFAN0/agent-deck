@@ -19,7 +19,7 @@
 ## 字体与字号（1280×720 设计稿）
 
 - 字体栈由 `--font-en` / `--font-zh` 令牌组成（✂ THEME-TOKENS ✂ 内），生成时按内容与风格一次定好，默认 `-apple-system,"Segoe UI"` + `"Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Malgun Gothic"`；衬线学术预设示例：`--font-en:"Times New Roman",Times,Georgia;` `--font-zh:"Noto Serif SC","Source Han Serif SC","STZhongsong","Songti SC","SimSun";`——**禁网络字体、禁内嵌字体文件**（零依赖红线）。
-- 封面 h1 60px / 内页 h2 36px / h3 22px / 正文 24px / 注释 16px / 页脚 13px。
+- 封面 h1 60px / 内页 h2 36px / h3 22px / 正文 24px / 注释 16px / 页脚 13px / .refs 13px（参考文献页，唯一豁免）。
 - 正文**不小于 22px**，投影可读是底线。
 
 ## 版式规则
@@ -38,6 +38,7 @@
 - 位图必带 `data-source`（用户提供 / 论文 / AI 绘制 / 网络 四选一前缀）。
 - 同图多页只嵌一次：走资产库（`<svg class="assets">` 内 `symbol` 定义、页内 `use` 引用），禁止重复内嵌同一 data URI。
 - 斜体规范：引用与参考文献按 APA 7 直接写 `<i>`，斜体只用于拉丁文与统计符号，中文不斜体、强调用 `<b>`。
+- 配图方法论与自检工具：见 `skill/references/figure-guide.md`；SVG 出图先用 `checker/render_svg.mjs` 自检 minFont/outside。
 
 ## Do / Don't
 
