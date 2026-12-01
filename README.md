@@ -33,7 +33,7 @@ English&nbsp;·&nbsp;[简体中文](README.zh-CN.md)&nbsp;·&nbsp;[한국어](RE
 
 - **Present** — 16:9 (1280×720), keyboard navigation, fullscreen, deep links (`#5`), toolbar **and cursor auto-hide** while presenting: the audience sees nothing but slides.
 - **Edit live** — press <kbd>E</kbd>: every slide becomes editable in place. Paste is forced to plain text; edits autosave to `localStorage`; reopening offers a restore banner; over-tall content gets a red warning before the PDF silently crops it.
-- **Presenter view** — press <kbd>S</kbd>: a popup with your per-slide notes, a next-slide preview and a timer. Notes live inside the file (`<aside class="notes">`), invisible to the audience and excluded from the PDF.
+- **Presenter view (dual-screen presenter mode, v0.10.0)** — press <kbd>S</kbd>: a presenter window with current and next-slide thumbnails, resizable notes font, elapsed timer and clock, and keyboard paging inside the window. With a projector set to extended display, <kbd>S</kbd> sends the slides fullscreen to the other screen and keeps the presenter view on yours; <kbd>F</kbd> fullscreen works exactly as before. Notes live inside the file (`<aside class="notes">`), invisible to the audience and excluded from the PDF.
 - **Versioned by design** — *Save new version* opens a system save dialog and writes `title_v02_date.html` straight back to disk (File System Access API; download fallback), with your change note appended to the embedded revision log. <kbd>Ctrl</kbd>+<kbd>S</kbd> is intercepted (the browser's native "save page" would silently lose your edits).
 - **One-click PDF** — `window.print()` with `@page` sized exactly like a PowerPoint 16:9 page. One slide per page, UI hidden, backgrounds preserved, no trailing blank page. Zero libraries.
 - **Agent-native** — a written contract ([PROMPT.md](PROMPT.md)) lets **any** AI agent (Claude, ChatGPT, Gemini, DeepSeek…) generate or modify compliant decks. The contract is the interface.
@@ -78,6 +78,7 @@ Any deck from any agent that honors the contract's machine-checkable anchors (co
 
 | Agent | Mode | Result |
 |-------|------|--------|
+| Claude (reference) | master development v0.10.0 | **36/36** on both masters (2026-12-01, re-run after the dual-screen presenter mode change); `presenter_check.mjs` 29/29 (branch logic on simulated screens; real dual-screen hardware not yet tested) |
 | Claude (reference) | master development v0.9.0 | **36/36** on both masters (2026-09-27, re-run after the F10 animation-freeze / horizontal-overflow / per-entry APA warning changes); 5 real decks re-checked: four at 36/36, one at 35/36 pending the user's decision on a legacy map figure |
 | Claude (reference) | master development v0.8.0 | **36/36** on both masters (2026-09-24, re-run after checks 33–36 were added; a real 37-slide deck rebuilt with the asset library shrank 805,823 → 589,171 bytes with zero content change) |
 | Claude (reference) | master development | **32/32** on both masters (2026-09-07, re-run after the 32nd check was added) |
@@ -94,6 +95,7 @@ Charts are inline SVG — editable in place, tiny file size, no bitmap screensho
 - **PDF fidelity is per-machine.** Slides use a system font stack, so export the final PDF on your own machine with Chrome/Edge; another machine's fonts may shift line breaks slightly. What you see in *your* browser is what *your* PDF gets.
 - **Editing is text-level, not layout-level.** Perfect for changing words, numbers and bullets mid-meeting; this is not a WYSIWYG layout tool like PowerPoint.
 - **Single-user, single-file by design.** Versioning is built in; real-time collaboration is not.
+- **Dual-screen presenter mode has prerequisites.** Automatic dual-screen needs the OS set to extended display, a recent Chrome/Edge, and a one-time window-management permission; with mirrored (duplicate) displays there is no solution, since both screens show the same thing. Real dual-screen hardware is still awaiting testing; if it doesn't work, it falls back to manual mode (drag the deck window to the projector and press <kbd>F</kbd>, leave the presenter window on your own screen).
 
 ## When NOT to use agent-deck
 
@@ -122,6 +124,8 @@ Copy [`skill/`](skill/) to `~/.claude/skills/agent-deck/` and say `/agent-deck`.
 | [checker/shots.mjs](checker/shots.mjs) | Per-slide screenshot + PDF export CLI |
 | [checker/render_svg.mjs](checker/render_svg.mjs) | Inline-SVG figure self-check CLI (minFont/outside) |
 | [tools/script_docx.py](tools/script_docx.py) | Presenter-script docx generator, sourced from `aside.notes` |
+| [checker/presenter_check.mjs](checker/presenter_check.mjs) | Regression script for the presenter view and dual-screen branches (simulated screens) |
+| [tools/upgrade_machinery.py](tools/upgrade_machinery.py) | Upgrades an old deck to the current machinery: swaps only the main script and CSS hooks, content untouched, written to a new file |
 | [skill/references/figure-guide.md](skill/references/figure-guide.md) | Figure-making guide for charts and illustrations |
 
 ## Three rules of discipline

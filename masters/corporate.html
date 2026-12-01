@@ -407,7 +407,7 @@ body:not(.editing) .slide svg [data-value]:hover{opacity:.82;}
   <button id="histBtn" title="查看内嵌的版本记录">版本</button>
   <span class="sep"></span>
   <button id="pdfBtn" title="导出 PDF（打印对话框中选「另存为 PDF」）">导出 PDF</button>
-  <button id="presBtn" title="演讲者视图 (S)：本页备注 · 下一页 · 计时">演讲者</button>
+  <button id="presBtn" title="演讲者视图 (S)：接投影扩展屏时幻灯片自动全屏到另一块屏，本屏留备注 · 下一页 · 计时">演讲者</button>
   <button id="fullBtn" title="全屏 (F)">全屏</button>
   <button id="helpBtn" title="帮助 (?)">?</button>
 </div>
@@ -422,7 +422,7 @@ body:not(.editing) .slide svg [data-value]:hover{opacity:.82;}
     <span><kbd>Home</kbd> / <kbd>End</kbd></span><span>第一页 / 最后一页</span>
     <span><kbd>F</kbd></span><span>全屏放映</span>
     <span><kbd>E</kbd></span><span>进入 / 退出编辑模式</span>
-    <span><kbd>S</kbd></span><span>演讲者视图：本页备注、下一页、计时（弹窗，投屏观众看不到）</span>
+    <span><kbd>S</kbd></span><span>演讲者视图：接了投影（扩展屏）时，幻灯片自动全屏到另一块屏，本屏留当前页、下一页、备注与计时；单屏时只弹出演讲者窗口</span>
     <span><kbd>Ctrl</kbd>+<kbd>S</kbd></span><span>保存新版本（已拦截浏览器原生「另存」，那样会丢修改）</span>
     <span><kbd>Ctrl</kbd>+<kbd>I</kbd> / <kbd>B</kbd> / <kbd>U</kbd></span><span>编辑模式下选中文字：斜体 / 加粗 / 下划线。斜体只用于拉丁文字与统计符号（期刊名、<i>p</i>、<i>β</i>），中文不斜体，中文强调用加粗</span>
     <span><kbd>?</kbd> / <kbd>Esc</kbd></span><span>打开帮助 / 关闭浮层</span>
@@ -678,49 +678,146 @@ function exportPDF(){
   setTimeout(function(){window.print();},300);
 }
 
-/* ---------- 演讲者视图（弹窗内不写任何 script，DOM 全部由主窗口驱动，防 F2 截断） ---------- */
-var presenterWin=null,presenterT0=0,presenterTimer=null;
+/* ---------- 演讲者视图 · 双屏演讲者放映（仿 PowerPoint 演示者视图；弹窗内不写任何 script，DOM、事件、缩放全部由主窗口驱动，防 F2 截断） ---------- */
+var presenterWin=null,presenterT0=0,presenterTimer=null,dualOn=false,noDual=false,notesFs=22;
+var T_AGAIN='已获多屏权限：请再按一次 S 开始双屏放映';
+var T_DENIED='未获多屏权限，改为手动双屏：把本窗口拖到投影屏按 F 全屏，演讲者窗口留在自己这块屏';
+var T_RETRY='未获多屏权限：请再按一次 S 打开演讲者窗口';
+var T_MANUAL='此浏览器不支持自动双屏：把本窗口拖到投影屏按 F 全屏，演讲者窗口留在自己这块屏';
 function fmtElapsed(ms){var s=Math.floor(ms/1000);return pad(Math.floor(s/60))+':'+pad(s%60);}
+function popWin(sc){
+  return window.open('','agentdeck_presenter',sc?'left='+sc.availLeft+',top='+sc.availTop+',width='+sc.availWidth+',height='+sc.availHeight:'width=920,height=640');
+}
+/* S 的三条路径：①已开→聚焦刷新；②扩展屏＋窗口管理 API→幻灯片全屏到另一块屏、本屏开演讲者窗口；
+   ③其余一切→与旧版一样同步开弹窗、不碰全屏（F 键全屏一字未改，自动双屏走不通时总能退回这里） */
 function openPresenter(){
   if(presenterWin&&!presenterWin.closed){presenterWin.focus();updatePresenter();return presenterWin;}
-  var w=window.open('','agentdeck_presenter','width=920,height=640');
+  if(!noDual&&typeof window.getScreenDetails==='function'&&screen.isExtended===true){
+    window.getScreenDetails().then(function(sd){
+      var C=sd.currentScreen,O=null;
+      sd.screens.forEach(function(s){if(!O&&s!==C)O=s;});
+      if(!O){buildPresenter(popWin(null));return;}
+      /* 演讲者窗口误关后重开：幻灯片已在投影屏全屏，此刻 currentScreen 即投影屏，弹窗去另一块 */
+      if(dualOn&&document.fullscreenElement){buildPresenter(popWin(O));return;}
+      /* 先全屏后开窗（W3C 示例顺序）：先开窗会耗掉用户激活 */
+      document.documentElement.requestFullscreen({screen:O}).then(function(){
+        dualOn=true;buildPresenter(popWin(C));
+      },function(){toast(T_AGAIN,5000);});
+    },function(){
+      /* 权限框耗时会让用户激活过期、弹窗被拦：此后本页直接走手动档，再按一次 S 必能开窗 */
+      noDual=true;
+      toast(buildPresenter(popWin(null))?T_DENIED:T_RETRY,6000);
+    });
+    return null;
+  }
+  var w=buildPresenter(popWin(null));
+  if(w&&screen.isExtended===true)toast(noDual?T_DENIED:T_MANUAL,6000);
+  return w;
+}
+function buildPresenter(w){
   if(!w){toast('弹窗被浏览器拦截：请允许本页打开弹窗后再按 S',4200);return null;}
   presenterWin=w;presenterT0=Date.now();
   var d=w.document;
   d.open();
   d.write([
     '<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><title>演讲者视图</title>',
-    '<style>',
-    'body{margin:0;font-family:-apple-system,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;background:#14181f;color:#dfe7f0;display:flex;flex-direction:column;height:100vh;}',
-    '#top{display:flex;gap:20px;align-items:center;padding:12px 20px;background:#0d1117;font-size:14px;color:#9fb0c3;}',
+    '<style id="p-css">',
+    'body{margin:0;font-family:-apple-system,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;background:#14181f;color:#dfe7f0;display:flex;flex-direction:column;height:100vh;overflow:hidden;cursor:auto;}',
+    '#top,#ctrl{display:flex;gap:14px;align-items:center;padding:10px 18px;background:#0d1117;font-size:14px;color:#9fb0c3;}',
     '#top b{font-size:20px;color:#7cc4e8;font-variant-numeric:tabular-nums;}',
-    '#top button{margin-left:auto;background:#232b36;border:0;color:#dfe7f0;border-radius:8px;padding:6px 12px;cursor:pointer;font-family:inherit;}',
-    '#notes{flex:1;overflow:auto;padding:22px 26px;font-size:22px;line-height:1.7;}',
-    '#notes.empty{color:#5a6b7f;font-size:17px;}',
-    '#next{padding:14px 26px;background:#0d1117;color:#9fb0c3;font-size:15px;border-top:1px solid #232b36;}',
-    '#next b{color:#dfe7f0;}',
-    '#ctrl{display:flex;gap:10px;padding:12px 20px;background:#0d1117;}',
-    '#ctrl button{flex:1;background:#232b36;border:0;color:#dfe7f0;border-radius:10px;padding:12px;font-size:16px;cursor:pointer;font-family:inherit;}',
-    '#ctrl button:hover{background:#2e3947;}',
-    '</style></head><body>',
-    '<div id="top"><span>第 <b id="p-cur">1</b> / <span id="p-total"></span> 页</span><span>已用 <b id="p-timer">00:00</b></span><button id="p-reset">重置计时</button></div>',
-    '<div id="notes"></div>',
-    '<div id="next"></div>',
-    '<div id="ctrl"><button id="p-prev">◀ 上一页</button><button id="p-next">下一页 ▶</button></div>',
+    'button{background:#232b36;border:0;color:#dfe7f0;border-radius:8px;padding:6px 12px;cursor:pointer;font:inherit;}',
+    'button:hover{background:#2e3947;}',
+    '#p-end{margin-left:auto;background:#7a2a22;}',
+    '#main{flex:1;min-height:0;display:flex;gap:18px;padding:14px 18px;}',
+    '#left{flex:62 1 0;min-width:0;display:flex;align-items:center;justify-content:center;}',
+    '#side{flex:38 1 0;min-width:0;display:flex;flex-direction:column;gap:8px;}',
+    '#nslot{flex:none;display:flex;justify-content:center;}',
+    '.lab{display:flex;align-items:center;gap:6px;font-size:13px;color:#9fb0c3;}',
+    '.lab b{color:#dfe7f0;}.lab span{margin-left:auto;display:flex;gap:6px;}',
+    '.view{position:relative;flex:none;overflow:hidden;background:#fff;box-shadow:0 0 0 1px #2e3947;color:var(--ink);font-family:var(--font-en),var(--font-zh),sans-serif;}',
+    '.view>.slide{display:flex;transform-origin:0 0;}',
+    '.view .end{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#0d1117;color:#5a6b7f;font-size:15px;}',
+    '#notes{flex:1;min-height:0;overflow:auto;padding:12px 16px;line-height:1.7;background:#0d1117;border-radius:8px;}',
+    '#notes.empty{color:#5a6b7f;}',
+    '#ctrl button{flex:1;padding:12px;font-size:16px;}',
+    '#p-lib{position:absolute;width:0;height:0;overflow:hidden;}',
+    '</style></head><body class="ui-visible">',
+    '<div id="top"><span>第 <b id="p-cur">1</b> / <span id="p-total"></span> 页</span><span>已用 <b id="p-timer">00:00</b></span><button id="p-reset">重置计时</button><span>现在 <b id="p-clock">--:--</b></span><button id="p-end">结束放映</button></div>',
+    '<div id="main"><div id="left"><div id="p-view" class="view"></div></div><div id="side">',
+    '<div class="lab" id="next"></div><div id="nslot"><div id="p-nextview" class="view"></div></div>',
+    '<div class="lab">备注<span><button id="p-fs-dec">A−</button><button id="p-fs-inc">A+</button></span></div><div id="notes"></div></div></div>',
+    '<div id="ctrl"><button id="p-prev">◀ 上一页</button><button id="p-next">下一页 ▶</button></div><div id="p-lib"></div>',
     '</body></html>'
   ].join(''));
   d.close();
-  d.getElementById('p-prev').onclick=function(){show(cur-1);};
-  d.getElementById('p-next').onclick=function(){show(cur+1);};
-  d.getElementById('p-reset').onclick=function(){presenterT0=Date.now();};
+  /* 带上主文档样式（主题令牌、版式、创作区）与资产库，缩略页才与放映一致；只读主文档，不改它 */
+  $$('style').forEach(function(s){
+    var st=d.createElement('style');st.textContent=s.textContent;
+    d.head.insertBefore(st,d.getElementById('p-css'));
+  });
+  var lib=$('#deck>.assets');
+  if(lib)d.getElementById('p-lib').appendChild(d.importNode(lib,true));
+  var on=function(id,f){d.getElementById(id).onclick=f;};
+  on('p-prev',function(){show(cur-1);});
+  on('p-next',function(){show(cur+1);});
+  on('p-reset',function(){presenterT0=Date.now();});
+  on('p-end',endShow);
+  on('p-fs-dec',function(){fsNotes(-2);});
+  on('p-fs-inc',function(){fsNotes(2);});
+  d.addEventListener('click',function(e){if(e.target.tagName==='BUTTON')e.target.blur();});
+  /* 焦点在演讲者窗口时也能翻页（翻页笔发 PageDown／PageUp） */
+  d.addEventListener('keydown',function(e){
+    if(e.ctrlKey||e.metaKey||e.altKey)return;
+    var k=e.key;
+    if(/^(ArrowRight|ArrowDown| |PageDown)$/.test(k))show(cur+1);
+    else if(/^(ArrowLeft|ArrowUp|PageUp)$/.test(k))show(cur-1);
+    else if(k==='Home')show(0);
+    else if(k==='End')show(slides.length-1);
+    else return;
+    e.preventDefault();
+  });
+  w.addEventListener('resize',fitViews);
   clearInterval(presenterTimer);
-  presenterTimer=setInterval(function(){
+  var tick=function(){
     if(!presenterWin||presenterWin.closed){clearInterval(presenterTimer);return;}
-    var el=presenterWin.document.getElementById('p-timer');
-    if(el)el.textContent=fmtElapsed(Date.now()-presenterT0);
-  },1000);
+    var pd=presenterWin.document,t=pd.getElementById('p-timer'),c=pd.getElementById('p-clock'),n=new Date();
+    if(t)t.textContent=fmtElapsed(Date.now()-presenterT0);
+    if(c)c.textContent=pad(n.getHours())+':'+pad(n.getMinutes());
+  };
+  presenterTimer=setInterval(tick,1000);tick();
   updatePresenter();
   return w;
+}
+/* 结束放映：主窗口在全屏则退出，并关演讲者窗口；误关演讲者窗口不连带退出全屏 */
+function endShow(){
+  if(document.fullscreenElement)document.exitFullscreen().catch(function(){});
+  if(presenterWin&&!presenterWin.closed)presenterWin.close();
+  presenterWin=null;
+}
+function fsNotes(dx){
+  notesFs=Math.max(14,Math.min(48,notesFs+dx));
+  if(presenterWin&&!presenterWin.closed)presenterWin.document.getElementById('notes').style.fontSize=notesFs+'px';
+}
+/* 缩略页：克隆进弹窗文档（importNode，主文档 DOM 不动），去掉编辑态痕迹 */
+function thumb(d,id,s){
+  var v=d.getElementById(id);
+  v.textContent='';
+  if(!s){var e=d.createElement('div');e.className='end';e.textContent='已是最后一页';v.appendChild(e);return;}
+  var c=d.importNode(s,true);
+  c.removeAttribute('contenteditable');c.classList.remove('overflow');c.classList.add('active');
+  v.appendChild(c);
+}
+function fitViews(){
+  if(!presenterWin||presenterWin.closed)return;
+  var d=presenterWin.document,side=d.getElementById('side');
+  if(!side)return;
+  [['p-view',0],['p-nextview',side.clientHeight*.42]].forEach(function(a){
+    var v=d.getElementById(a[0]),p=v.parentNode;
+    var k=Math.min(p.clientWidth/1280,(a[1]||p.clientHeight)/720);
+    v.style.width=Math.floor(1280*k)+'px';v.style.height=Math.floor(720*k)+'px';
+    var s=v.querySelector('.slide');
+    if(s)s.style.transform='scale('+k+')';
+  });
 }
 function updatePresenter(){
   if(!presenterWin||presenterWin.closed)return;
@@ -732,14 +829,21 @@ function updatePresenter(){
   var n=slides[cur].querySelector('aside.notes');
   if(n&&n.textContent.trim()){notesEl.className='';notesEl.innerHTML=n.innerHTML;}
   else{notesEl.className='empty';notesEl.textContent='（本页无备注。回主窗口按 E 进编辑模式，在每页底部的黄色备注块里写。）';}
+  notesEl.style.fontSize=notesFs+'px';
   var nx=slides[cur+1];
   var nextEl=d.getElementById('next');
   if(nx){
     var t=nx.querySelector('h1,h2');
     nextEl.innerHTML='下一页：<b></b>';
-    nextEl.querySelector('b').textContent=t?t.textContent:('（第 '+(cur+2)+' 页）');
-  }else{nextEl.textContent='已是最后一页';}
+    nextEl.querySelector('b').textContent=t?t.textContent:('第 '+(cur+2)+' 页');
+  }else{nextEl.textContent='下一页';}
+  thumb(d,'p-view',slides[cur]);
+  thumb(d,'p-nextview',nx);
+  fitViews();
 }
+document.addEventListener('fullscreenchange',function(){if(!document.fullscreenElement)dualOn=false;});
+/* 主窗口关闭或刷新时顺手关掉演讲者窗口 */
+window.addEventListener('pagehide',function(){if(presenterWin&&!presenterWin.closed)presenterWin.close();});
 
 /* ---------- L2 · 交互式图表悬停查值 ----------
    三问答卷：①零依赖原生 JS，断网单文件成立；

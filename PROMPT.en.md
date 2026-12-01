@@ -190,7 +190,8 @@ Generate a single-file HTML slide deck for me (scenario: 【lab meeting / thesis
 
 8. Speaker notes & presenter view (optional enhancement: recommended, not counted as an acceptance failure)
    - Each slide may carry an <aside class="notes"> block: always hidden in presentation and print; shown as a distinct editable block in edit mode, with an empty one auto-added to note-less slides on entering edit mode;
-   - The S key or a "Presenter" toolbar button opens a popup presenter view: current notes, next-slide preview, page counter, elapsed timer; the popup's DOM is driven entirely by the main window — write no script inside the popup (avoids F2 script truncation);
+   - The S key or a "Presenter" toolbar button opens a popup presenter view: current-slide thumbnail, next-slide thumbnail, notes (adjustable font size), page counter, elapsed timer and clock, end show; while the popup has focus, arrow keys / Space / PageUp / PageDown turn pages; the popup's DOM is driven entirely by the main window — write no script inside the popup (avoids F2 script truncation);
+   - Dual-screen presenter mode (the optional part of the optional enhancement; a model implementing from scratch may skip it): when the system uses an extended display and the browser supports the Window Management API (getScreenDetails) and permission is granted, S sends the slides fullscreen to the other screen while the presenter view stays on the screen where the key was pressed; if any step fails, fall back to "open the popup only, leave fullscreen alone"; the F key still fullscreens on the current screen only, behavior unchanged;
    - The overflow check must temporarily exclude note blocks to avoid false positives; serialization strips empty note blocks to keep archives clean;
    - Notes are the sole source for the presenter script; the printable script is derived from the file's aside.notes by tools/script_docx.py — never maintain a separate script file.
 
@@ -239,7 +240,7 @@ Keeping ALL existing capabilities and the visual style intact, make the followin
 Requirements:
 - No external dependencies; do not break the meta deck-id / deck-version / revision-log structure;
 - New slides must follow the .slide structure with the slide-foot footer; charts as inline SVG;
-- Do not add new maps; new images must carry data-source; reused images go through the asset library, never re-embedded; in files generated before v0.8.0, add one line to the machinery CSS right after `.slide:focus{outline:none;}` before using the asset library — `#deck>.assets{position:absolute;width:0;height:0;overflow:hidden;}` — otherwise the exported PDF gains a blank page (checker item 36 catches this);
+- Do not add new maps; new images must carry data-source; reused images go through the asset library, never re-embedded; in files generated before v0.8.0, add one line to the machinery CSS right after `.slide:focus{outline:none;}` before using the asset library — `#deck>.assets{position:absolute;width:0;height:0;overflow:hidden;}` — otherwise the exported PDF gains a blank page (checker item 36 catches this); decks generated before v0.10.0 still have the old small presenter popup — to use dual-screen presenter mode, run `python tools/upgrade_machinery.py <deck.html>` to swap only the machinery (content region untouched, written to a new file); if the tool refuses because the machinery is too old, migrate the content into the new master (via section C migration or master fill);
 - Return the complete single-file HTML (never fragments).
 ```
 
@@ -269,6 +270,7 @@ mark content gaps with 【】 placeholders; return the complete single-file HTML
 | 7 | Open the PDF | No toolbar/counter/UI residue |
 | 8 | Open with `#3` in the URL | Lands directly on slide 3 |
 | 9 | Search the file for `data:image` | Each image appears once, each has `data-source`, no AI-added map |
+| 10 | (Manual item, not counted in the 36 machine checks) Connect a projector set to "Extend" and press S on your own screen | Slides go fullscreen on the projector and the presenter view (notes) stays on your screen; real dual-screen hardware is still to be tested — if it doesn't work, use the manual tier: drag the deck window to the projector and press F, keep the presenter window opened by S on your own screen |
 
 Any failure → send that row back to the agent verbatim: "Acceptance item X failed, symptom: …, fix and return the complete file."
 

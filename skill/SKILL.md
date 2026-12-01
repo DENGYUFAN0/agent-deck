@@ -8,34 +8,28 @@ description: |
 
 # agent-deck 幻灯片生成
 
-> 安装：把本目录复制为 `~/.claude/skills/agent-deck/`（Windows: `C:\Users\<你>\.claude\skills\agent-deck\`）。
+> 安装：把本目录复制为 `~/.claude/skills/agent-deck/`（Windows: `%USERPROFILE%\.claude\skills\agent-deck\`）。
 > 建议把整个 agent-deck 仓库 clone 到本地，并把下面的路径改成你的仓库路径；也可以直接引用 GitHub 原始文件。
 
-## 资产（动手前先读）
+## 资产（契约必读，其余按需）
 
-- **契约**：仓库根目录 `PROMPT.md` —— 默认走 A 段「母版填充」（两条铁律 + 组件说明书）；完整契约见 A+ 段（硬性要求 1–7 + 可选 8/9），契约即接口，任何一条不满足都算失败；
+- **契约**：仓库根目录 `PROMPT.md` —— 读文首至「## A+.」之前（路由＋A/A-pro/A-max），再读「## B.」至文末（B/C/验收清单/F1–F12）；「## A+.」整段只在开发新母版时读（母版填充时契约 1–7 由母版机件携带、checker 机检）；（例外：F8 修机检锚点时回查 A+ 第 7 条；讲稿以 aside.notes 为唯一来源，见 A+ 第 8 条）
 - **基底**：仓库根目录 `template.html` —— 学术浅色母版（正典）；路演/发布/提案场景改用 `masters/corporate.html`（企业暗色，场景路由见 PROMPT.md 文首；其 THEME-TOKENS 换色须经用户确认）；
-- **视觉**：仓库根目录 `DESIGN.md` —— 学术浅色，动 UI 前必读；
-- **配图**：`skill/references/figure-guide.md` —— SVG 绘制规范与自检流程；
+- **视觉**：仓库根目录 `DESIGN.md` —— A-max 创作、动 UI 或新画图表（照抄母版第 5 页只换数据的除外）时读；
+- **配图**：`skill/references/figure-guide.md` —— 画任何内嵌 SVG 插图或新图表前读（照抄母版第 5 页只换数据时免）；
 - 仓库地址：https://github.com/DENGYUFAN0/agent-deck 。
 
 ## 流程
 
 1. **收集内容**：向用户要大纲/素材；没给全的按场景惯例补【】占位符，不要空着也不要编造。
 2. **生成方式**：
-   - 新汇报 → 母版填充：只改 ✂ CONTENT-START/END 界标之内 + title + meta deck-id，机件（样式/脚本/工具栏/浮层）一个字符不动；
+   - 新汇报 → 母版填充：只改 ✂ CONTENT-START/END 界标之内 + title + meta deck-id，机件（样式/脚本/工具栏/浮层）一个字符不动；做法：复制母版到目标文件名 → 先 Grep 界标取行号，只局部 Read 目标文件第 1–10 行（title/deck-id）与 ✂ CONTENT-START … CONTENT-END ✂ 段；A-max 或企业母版换肤时，另局部 Read custom-style 与 THEME-TOKENS 段 → 只用 Edit 改这些段；不用 Write 整份重写（机件逐字重打约 10k 输出 token，也是 F2 截断的来源）。
    - 用户点名要创造感 → 走 PROMPT.md 的 A-max 创作模式（自由构版 + custom-style 区仅 .x- 前缀类 + 令牌换肤须确认），建议先出策划稿（A-pro）；
-   - 改现有 deck → 按 PROMPT.md B 段规则增量修改，不破坏 meta / revision-log 结构。
+   - 改现有 deck → 按 PROMPT.md B 段规则增量修改，不破坏 meta / revision-log 结构。先 Grep 定位目标页，再局部 Read＋Edit，不整份读写。
 3. **元数据**：deck-id = 主题英文或拼音 + 日期（如 `topic-20260707`）；新文件 deck-version 从 1 起；文件名 `主题_v01_日期.html`。
 4. **默认值**（用户没说就用这些）：汇报人【姓名】占位；16:9 学术浅色；语言跟随用户；组会场景用模板的 7 页正文结构＋可选第 8 页参考文献（素材有引用才保留）。
-5. **产出后必须自动验证**（起本地服务器或预览面板，逐项 eval 检查）：
-   - `window.deck` API 齐全（脚本没被截断的铁证）；
-   - 翻页后页码变化；
-   - 编辑模式下修改 → localStorage 出现 `agent-deck:` 前缀的 key 且含改动；
-   - `window.deck.serialize()` 以 `<!DOCTYPE html>` 开头、含 revision-log；
-   - 全文无 `http(s)://` 外部资源引用（零依赖红线）。
-   - checker 36 项全过（含位图来源标注、地图纪律、重复内嵌图片、资产库引用完整）；
-6. **交付**：给出文件路径 + 提醒用户跑 PROMPT.md 文末 60 秒验收清单里机器测不了的两条：断网双击打开、导出 PDF 核对页数与 16:9；需打印讲稿时跑 `tools/script_docx.py --mode teleprompter|compact <deck.html>`。
+5. **产出后必须自动验证**：`node checker/check.mjs "<deck 绝对路径>"`（自动退到 Edge 通道）36/36 全过（已覆盖 window.deck API、翻页、localStorage 暂存、serialize DOCTYPE＋revision-log、零外部资源/请求、位图来源、地图纪律、重复嵌图、资产库）；仅当 checker 起不了浏览器时，才退回预览面板手测 window.deck API、翻页、localStorage 暂存、serialize、零外部引用五项；
+6. **交付**：给出文件路径 + 提醒用户跑 PROMPT.md 文末 60 秒验收清单里机器测不了的两条：断网双击打开、导出 PDF 核对页数与 16:9；需打印讲稿时跑 `tools/script_docx.py --mode teleprompter|compact <deck.html>`；要在学校讲台等双屏场合放映时，告知「容错三档」（自动：系统设为扩展屏＋新版 Chrome／Edge；手动：把 deck 窗口拖到投影屏按 F，演讲者窗口留在自己屏；单屏·复制屏：F 全屏照旧）与规则：在哪块屏按 S，备注就留在哪块屏，幻灯片去另一块屏；首次授权后需再按一次 S。旧 deck 没有新演讲者视图时，先跑 `python tools/upgrade_machinery.py <deck.html>` 升级机件再交付。
 
 ## 复杂 deck 可选流水线
 
@@ -45,9 +39,9 @@ description: |
 
 - **内容源**：片段或 spec 文件（YAML/JSON/Python）或现有 deck 某个页面；
 - **build**（build.py / build.js）：单向生成器，按 template.html 的 title/deck-id 字面量拼接目标母版（仅对学术正典有效，企业母版走母版填充）；
-- **checker**：`cd checker && node check.mjs <deck.html>` 验证 36 项全过；
+- **checker**：`cd checker && node check.mjs <deck.html>`（`<deck.html>` 用绝对路径）验证 36 项全过；
 - **shots**：`node checker/shots.mjs <deck.html> --out <dir>` 逐页截 PNG 与输出 PDF；
-- **script_docx**：`python tools/script_docx.py <deck.html> --mode teleprompter|compact --out <file.docx>` 生成讲稿；
+- **script_docx**：`python tools/script_docx.py <deck.html> --mode teleprompter|compact --out <file.docx>` 生成讲稿；中英两版时加 `--pair <另一语言deck>`；
 
 **单源纪律**：build 是单向生成，产物一旦在浏览器里「保存新版本」（deck-version ≥ 2），HTML 即唯一源、spec/片段视为退役；重建前必须先把 vN 改动回填片段。
 

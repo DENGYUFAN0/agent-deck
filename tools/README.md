@@ -1,3 +1,13 @@
+# tools/upgrade_machinery.py —— 旧 deck 机件升级
+
+把旧机件的 deck 升到当前母版的机件：换主脚本，补缺的样式钩子，更新「演讲者」按钮提示与帮助面板 S 行；✂ CONTENT ✂ 界标内的内容、主题令牌、创作样式区、版本记录都不动。不覆盖原件，默认另存 `<原名>_新机件.html`。机件太旧（缺新脚本要用的元素）时拒绝并提示改走 PROMPT.md 的 C 段迁移。只用标准库。
+
+```
+python tools/upgrade_machinery.py <deck.html> [--out <新文件>] [--master <母版.html>]
+```
+
+升级后照常跑 `node checker/check.mjs <新文件>` 与 `node checker/presenter_check.mjs <新文件>` 复核。
+
 # tools/script_docx.py —— 讲稿打印版生成器
 
 从 deck HTML 生成可打印的讲稿 Word 文档（`.docx`）。

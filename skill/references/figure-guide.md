@@ -54,7 +54,7 @@ deck 正文区域内边距 `56px 84px 96px`（页面 1280 宽），可用内容�
 ## E. 用法
 
 ```
-node "D:\claude code\agent-deck\checker\render_svg.mjs" <svg文件...> --deck <deck.html> --out <输出目录>
+node <agent-deck 仓库根>/checker/render_svg.mjs <svg文件...> --deck <deck.html> --out <输出目录>
 ```
 
 - `--deck` 省略时默认取仓库根 `template.html` 的令牌；指向 `masters\corporate.html` 时预览背景/文字换成企业母版的暗色令牌，用来检查插图在企业母版下的实际观感。
